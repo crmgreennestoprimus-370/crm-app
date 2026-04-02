@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>Greennesto Prime | CRM v16</title>
+<link rel="manifest" href="data:application/json,{%22name%22:%22Greennesto CRM%22,%22short_name%22:%22GN CRM%22,%22display%22:%22standalone%22,%22background_color%22:%22%230f172a%22,%22theme_color%22:%22%2315803d%22}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --navy:#0f172a; --green:#15803d; --green-light:#dcfce7;
+  --danger:#ef4444; --danger-light:#fee2e2;
+  --amber:#f59e0b; --amber-light:#fef3c7;
+  --blue:#2563eb; --blue-light:#dbeafe;
+  --purple:#7c3aed; --purple-light:#ede9fe;
+  --bg:#f1f5f9; --border:#e2e8f0; --card:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:#334155;font-size:12px;overflow-x:hidden;}
+
+/* HEADER */
+header{background:var(--navy);color:white;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--green);position:sticky;top:0;z-index:300;}
+.brand{font-weight:900;font-size:1.2rem;letter-spacing:1px;}
+.brand span{color:#22c55e;}
+.brand small{font-size:.65rem;opacity:.4;font-weight:400;margin-left:8px;}
+.hdr-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.hdr-btn{background:var(--green);color:white;border:none;padding:8px 14px;border-radius:6px;font-weight:700;font-size:10px;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.hdr-btn.danger-btn{background:var(--danger);}
+.hdr-btn.outline{background:transparent;border:1px solid rgba(255,255,255,.35);}
+.hdr-btn:hover{opacity:.85;}
+
+/* NAV SIDEBAR (app feel) */
+.app-layout{display:flex;min-height:calc(100vh - 52px);}
+.sidebar{width:200px;background:var(--navy);flex-shrink:0;padding:16px 0;display:flex;flex-direction:column;gap:2px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 18px;color:#94a3b8;font-size:11px;font-weight:700;cursor:pointer;border-left:3px solid transparent;transition:all .15s;text-transform:uppercase;letter-spacing:.5px;}
+.nav-item:hover{color:white;background:rgba(255,255,255,.05);}
+.nav-item.active{color:#22c55e;border-left-color:#22c55e;background:rgba(34,197,94,.08);}
+.nav-item .nav-icon{font-size:15px;width:20px;text-align:center;}
+.nav-count{margin-left:auto;background:#1e293b;color:#64748b;font-size:9px;font-weight:800;padding:1px 6px;border-radius:10px;}
+.nav-item.active .nav-count{background:rgba(34,197,94,.15);color:#22c55e;}
+.sidebar-footer{margin-top:auto;padding:12px 18px;font-size:9px;color:#334155;}
+
+/* MAIN CONTENT */
+.main-content{flex:1;padding:20px;overflow:auto;max-height:calc(100vh - 52px);}
+
+/* PAGE VIEWS */
+.page{display:none;}
+.page.active{display:block;}
+
+/* UPLOAD STRIP */
+.upload-strip{background:white;border-radius:12px;padding:16px 20px;margin-bottom:16px;border:1px solid var(--border);}
+.upload-strip-title{font-size:11px;font-weight:800;color:var(--navy);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.upload-card{background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;transition:border-color .2s;}
+.upload-card:hover{border-color:var(--green);}
+.upload-card label.lbl{color:#475569;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.8px;}
+.upload-card input[type=file]{color:#334155;font-size:10px;background:white;border:1px solid #cbd5e1;padding:5px 8px;border-radius:5px;cursor:pointer;width:100%;}
+.upload-card input[type=file]::-webkit-file-upload-button{background:var(--green);color:white;border:none;padding:3px 10px;border-radius:3px;cursor:pointer;font-size:10px;font-weight:700;}
+.upload-status{font-size:9px;font-weight:700;color:#94a3b8;display:flex;align-items:center;gap:4px;}
+.upload-status.loaded{color:var(--green);}
+.upload-status.error{color:var(--danger);}
+.upload-status .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.upload-actions{display:flex;gap:8px;margin-top:8px;}
+.btn-clear-type{font-size:9px;font-weight:700;color:var(--danger);background:var(--danger-light);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px;}
+.kpi-card{background:white;padding:14px 16px;border-radius:10px;border-bottom:3px solid var(--green);box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.kpi-card h3{font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.8px;}
+.kpi-card .val{font-size:1.15rem;font-weight:800;margin-top:5px;color:var(--navy);}
+.kpi-card.danger{border-bottom-color:var(--danger);}
+.kpi-card.amber{border-bottom-color:var(--amber);}
+.kpi-card.blue{border-bottom-color:var(--blue);}
+.kpi-card.purple{border-bottom-color:var(--purple);}
+
+/* FILTERS */
+.filter-panel{background:white;padding:12px 16px;border-radius:10px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;border:1px solid var(--border);}
+.f-box{display:flex;flex-direction:column;gap:3px;flex-shrink:0;}
+.f-box label{font-size:10px;font-weight:700;color:#475569;}
+.f-box input,.f-box select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;color:#334155;background:white;min-width:130px;}
+#gSearch{min-width:190px;}
+.f-box input:focus,.f-box select:focus{outline:none;border-color:var(--green);}
+.btn-reset{padding:8px 14px;cursor:pointer;background:white;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;font-size:11px;flex-shrink:0;align-self:flex-end;}
+
+/* DATA TABLE */
+.data-panel{background:white;border-radius:10px;border:1px solid var(--border);overflow:hidden;}
+.tbl-scroll{overflow:auto;max-height:56vh;}
+table{width:100%;border-collapse:collapse;min-width:800px;}
+thead th{background:#f8fafc;padding:9px 11px;text-align:left;border-bottom:2px solid var(--border);font-size:9px;text-transform:uppercase;color:#64748b;position:sticky;top:0;z-index:5;white-space:nowrap;}
+tbody td{padding:8px 11px;border-bottom:1px solid #f1f5f9;white-space:nowrap;}
+tbody tr:hover{background:#f8fafc;}
+tbody tr.selected-row{background:#f0fdf4!important;}
+.action-cell{display:flex;gap:4px;}
+.btn-edit{background:var(--navy);color:white;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-weight:700;font-size:9px;}
+.btn-del{background:var(--danger);color:white;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-weight:700;font-size:9px;}
+.btn-book{background:var(--green);color:white;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-weight:700;font-size:9px;}
+.pill{display:inline-block;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:700;}
+.pill-green{background:var(--green-light);color:var(--green);}
+.pill-red{background:var(--danger-light);color:var(--danger);}
+.pill-amber{background:var(--amber-light);color:#92400e;}
+.pill-blue{background:var(--blue-light);color:var(--blue);}
+.empty-msg{text-align:center;padding:50px;color:#94a3b8;font-size:13px;}
+
+/* MODALS */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:14px;width:96%;max-width:680px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.modal-hdr{padding:16px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);position:sticky;top:0;background:white;z-index:1;}
+.modal-hdr h2{font-size:15px;font-weight:800;color:var(--navy);}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:#94a3b8;}
+.modal-body{padding:20px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg.span2{grid-column:span 2;}
+.fg label{font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.4px;}
+.fg input,.fg select,.fg textarea{padding:9px 11px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;color:#334155;background:white;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--green);}
+.fg input[readonly]{background:#f8fafc;color:#64748b;}
+.section-divider{grid-column:span 2;margin:4px 0 2px;font-size:10px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid var(--green);padding-bottom:4px;}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;background:white;}
+.btn-cancel{padding:8px 18px;border:1px solid var(--border);border-radius:6px;background:white;cursor:pointer;font-weight:700;font-size:11px;}
+.btn-save{padding:8px 20px;background:var(--green);color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:11px;}
+.btn-save:hover{background:#166534;}
+
+/* EDIT MODAL */
+.edit-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1100;align-items:center;justify-content:center;}
+.edit-overlay.open{display:flex;}
+.edit-box{background:white;border-radius:12px;width:440px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.25);overflow:hidden;}
+.edit-box h3{font-size:13px;font-weight:800;color:var(--navy);padding:18px 22px 12px;border-bottom:1px solid var(--border);flex-shrink:0;margin:0;}
+#edit-fields{overflow-y:auto;flex:1;padding:14px 22px;}
+.edit-field{margin-bottom:10px;}
+.edit-field label{display:block;font-size:10px;font-weight:700;color:#475569;margin-bottom:3px;text-transform:uppercase;}
+.edit-field input{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;}
+.edit-field input:focus{outline:none;border-color:var(--green);}
+.edit-actions{display:flex;gap:10px;justify-content:flex-end;padding:12px 22px;border-top:1px solid var(--border);flex-shrink:0;background:white;}
+
+/* CONFIRM MODAL */
+.confirm-box{background:white;border-radius:14px;width:96%;max-width:420px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;}
+.confirm-box h3{font-size:16px;font-weight:800;color:var(--navy);margin-bottom:8px;}
+.confirm-box p{font-size:12px;color:#64748b;margin-bottom:20px;line-height:1.5;}
+.confirm-actions{display:flex;gap:10px;justify-content:center;}
+.confirm-actions .btn-danger{background:var(--danger);color:white;border:none;padding:10px 22px;border-radius:6px;font-weight:700;cursor:pointer;}
+
+/* CHARTS PAGE */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-card{background:white;border-radius:12px;padding:18px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.chart-card.full{grid-column:span 2;}
+.chart-card h4{font-size:11px;font-weight:800;color:var(--navy);margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px;}
+.chart-wrap{position:relative;height:220px;}
+.chart-wrap.tall{height:280px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:var(--navy);color:white;padding:11px 20px;border-radius:8px;font-size:12px;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.3);transform:translateY(80px);opacity:0;transition:all .3s;max-width:340px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-left:4px solid var(--green);}
+.toast.error{border-left:4px solid var(--danger);}
+
+/* CLEAR DATA PAGE */
+.danger-zone{background:white;border-radius:12px;padding:24px;border:1.5px solid #fecaca;margin-bottom:16px;}
+.danger-zone h3{font-size:13px;font-weight:800;color:var(--danger);margin-bottom:6px;}
+.danger-zone p{font-size:11px;color:#64748b;margin-bottom:14px;line-height:1.6;}
+.clear-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
+.clear-btn{padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;background:white;cursor:pointer;font-weight:700;font-size:11px;text-align:left;display:flex;justify-content:space-between;align-items:center;transition:all .15s;}
+.clear-btn:hover{border-color:var(--danger);background:var(--danger-light);color:var(--danger);}
+.clear-btn .cnt{background:#f1f5f9;color:#64748b;font-size:10px;padding:1px 7px;border-radius:10px;}
+
+
+/* TAB KPI STRIP — shown above each data tab */
+.tab-kpi-strip{display:grid;gap:10px;margin-bottom:14px;}
+.tab-kpi-strip.cols5{grid-template-columns:repeat(5,1fr);}
+.tab-kpi-strip.cols4{grid-template-columns:repeat(4,1fr);}
+.tab-kpi-strip.cols3{grid-template-columns:repeat(3,1fr);}
+.tab-kpi{background:white;border-radius:8px;padding:11px 14px;border-left:3px solid var(--green);box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:3px;}
+.tab-kpi.red{border-left-color:var(--danger);}
+.tab-kpi.amber{border-left-color:var(--amber);}
+.tab-kpi.blue{border-left-color:var(--blue);}
+.tab-kpi.purple{border-left-color:var(--purple);}
+.tab-kpi .tk-label{font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.6px;}
+.tab-kpi .tk-val{font-size:1rem;font-weight:800;color:var(--navy);}
+.tab-kpi .tk-sub{font-size:9px;color:#94a3b8;}
+
+/* SELECTION SUMMARY BAR */
+.sel-bar{background:var(--navy);color:white;border-radius:8px;padding:10px 16px;margin-bottom:10px;display:none;align-items:center;gap:16px;flex-wrap:wrap;}
+.sel-bar.visible{display:flex;}
+.sel-bar .sel-item{display:flex;flex-direction:column;gap:1px;}
+.sel-bar .sel-lbl{font-size:8px;font-weight:700;color:#94a3b8;text-transform:uppercase;}
+.sel-bar .sel-val{font-size:12px;font-weight:800;color:white;}
+.sel-bar .sel-val.green{color:#22c55e;}
+.sel-bar .sel-val.red{color:#f87171;}
+.sel-bar .sel-val.amber{color:#fbbf24;}
+.sel-bar .sel-close{margin-left:auto;background:rgba(255,255,255,.15);border:none;color:white;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:700;}
+
+/* CHECKBOX in table */
+.row-check{width:14px;height:14px;cursor:pointer;accent-color:var(--green);}
+thead th.chk-col,tbody td.chk-col{width:32px;padding:8px 6px 8px 12px;}
+
+/* FORMULA HELPER in edit modal */
+.formula-section{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;margin-bottom:12px;}
+.formula-section h4{font-size:10px;font-weight:800;color:#166534;margin-bottom:8px;text-transform:uppercase;}
+.formula-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+.formula-row label{font-size:10px;color:#475569;font-weight:600;width:100px;flex-shrink:0;}
+.formula-row input{flex:1;min-width:100px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;}
+.formula-row input.calc-result{background:#f0fdf4;color:#166534;font-weight:700;}
+.formula-row input:focus{outline:none;border-color:var(--green);}
+.btn-apply-formula{background:var(--green);color:white;border:none;padding:7px 14px;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;width:100%;margin-top:6px;}
+
+/* PHASE INVENTORY cards */
+.phase-card{background:white;border-radius:12px;padding:16px;border:1px solid var(--border);position:relative;}
+.phase-card .phase-badge{position:absolute;top:12px;right:12px;background:var(--navy);color:#22c55e;font-size:9px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:.5px;}
+
+
+/* BHK BUTTON MULTI-SELECT */
+.bhk-btn-group{display:flex;gap:4px;flex-wrap:wrap;}
+.bhk-btn{padding:5px 10px;border:1.5px solid #cbd5e1;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer;background:white;color:#475569;transition:all .15s;white-space:nowrap;}
+.bhk-btn:hover{border-color:var(--green);color:var(--green);}
+.bhk-btn.active{background:var(--green);color:white;border-color:var(--green);}
+
+/* PHASE INVENTORY DASHBOARD */
+.phase-dash{background:white;border-radius:12px;padding:18px;border:1px solid var(--border);margin-bottom:14px;}
+.phase-dash-title{font-size:11px;font-weight:800;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.phase-status-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px;}
+.phase-stat{border-radius:8px;padding:12px 10px;text-align:center;}
+.phase-stat .ps-num{font-size:1.3rem;font-weight:900;line-height:1;}
+.phase-stat .ps-lbl{font-size:9px;font-weight:700;margin-top:4px;text-transform:uppercase;letter-spacing:.5px;}
+.phase-stat.avail{background:#f0fdf4;color:#15803d;}
+.phase-stat.sold{background:var(--danger-light);color:var(--danger);}
+.phase-stat.bhk2{background:var(--blue-light);color:var(--blue);}
+.phase-stat.bhk3{background:var(--amber-light);color:#92400e;}
+.phase-stat.bhk35{background:var(--purple-light);color:var(--purple);}
+.phase-stat.bhk4{background:#fce7f3;color:#be185d;}
+.phase-chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.phase-chart-box{background:#f8fafc;border-radius:8px;padding:14px;}
+.phase-chart-box h5{font-size:10px;font-weight:800;color:#475569;margin-bottom:10px;text-transform:uppercase;}
+
+/* ADD ENTRY MODAL */
+.add-entry-modal{background:white;border-radius:14px;width:96%;max-width:720px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+
+/* CHARTS PAGE improvements */
+.chart-year-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.chart-year-btn{padding:4px 12px;border:1.5px solid #cbd5e1;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer;background:white;color:#475569;}
+.chart-year-btn.active{background:var(--navy);color:white;border-color:var(--navy);}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .sidebar{display:none;}
+  .kpi-grid{grid-template-columns:1fr 1fr;}
+  .charts-grid{grid-template-columns:1fr;}
+  .chart-card.full{grid-column:span 1;}
+}
+@media(max-width:600px){
+  .form-grid{grid-template-columns:1fr;}
+  .fg.span2{grid-column:span 1;}
+  .section-divider{grid-column:span 1;}
+  .kpi-grid{grid-template-columns:1fr 1fr;}
+  .hdr-actions{gap:5px;}
+  .hdr-btn{padding:7px 10px;font-size:9px;}
+  /* Bottom nav for mobile */
+  .mob-nav{display:flex!important;}
+}
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--navy);border-top:1px solid #1e293b;z-index:250;padding:6px 0 8px;}
+.mob-nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:#64748b;font-size:8px;font-weight:700;cursor:pointer;padding:4px 0;text-transform:uppercase;}
+.mob-nav-btn .mn-icon{font-size:18px;}
+.mob-nav-btn.active{color:#22c55e;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">GREENNESTO <span>PRIME</span><small>CRM v16</small></div>
+  <div class="hdr-actions">
+    <button class="hdr-btn" onclick="openBookingModal()">＋ NEW BOOKING</button>
+    <button class="hdr-btn outline" onclick="openAddEntry('sales')">＋ ADD ENTRY</button>
+    <button class="hdr-btn outline" onclick="showPage('charts')">📊 CHARTS</button>
+    <button class="hdr-btn outline" onclick="downloadApp()">💾 SAVE FILE</button>
+  </div>
+</header>
+
+<div class="app-layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard')">
+    <span class="nav-icon">🏠</span> Dashboard
+    <span class="nav-count" id="nc-dashboard"></span>
+  </div>
+  <div class="nav-item" id="nav-sales" onclick="showPage('sales')">
+    <span class="nav-icon">📋</span> Sales
+    <span class="nav-count" id="nc-sales">0</span>
+  </div>
+  <div class="nav-item" id="nav-demand" onclick="showPage('demand')">
+    <span class="nav-icon">📅</span> Demand
+    <span class="nav-count" id="nc-demand">0</span>
+  </div>
+  <div class="nav-item" id="nav-unsold" onclick="showPage('unsold')">
+    <span class="nav-icon">🏢</span> Unsold
+    <span class="nav-count" id="nc-unsold">0</span>
+  </div>
+  <div class="nav-item" id="nav-collection" onclick="showPage('collection')">
+    <span class="nav-icon">💰</span> Collection
+    <span class="nav-count" id="nc-collection">0</span>
+  </div>
+  <div class="nav-item" id="nav-newbooking" onclick="showPage('newbooking')">
+    <span class="nav-icon">✅</span> New Bookings
+    <span class="nav-count" id="nc-newbooking">0</span>
+  </div>
+  <div class="nav-item" id="nav-phase1" onclick="showPage('phase1')">
+    <span class="nav-icon">🏗</span> Phase-1 Inv.
+    <span class="nav-count" id="nc-phase1">0</span>
+  </div>
+  <div class="nav-item" id="nav-phase2" onclick="showPage('phase2')">
+    <span class="nav-icon">🏗</span> Phase-2 Inv.
+    <span class="nav-count" id="nc-phase2">0</span>
+  </div>
+  <div class="nav-item" id="nav-charts" onclick="showPage('charts')">
+    <span class="nav-icon">📊</span> Charts
+  </div>
+  <div class="nav-item" id="nav-upload" onclick="showPage('upload')">
+    <span class="nav-icon">📂</span> Upload Data
+  </div>
+  <div class="nav-item" id="nav-cleardata" onclick="showPage('cleardata')">
+    <span class="nav-icon">🗑</span> Clear Data
+  </div>
+  <div class="sidebar-footer">Data stored in browser.<br>Use 💾 Save File to export.</div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main-content" id="mainContent">
+
+  <!-- ═══════ DASHBOARD PAGE ═══════ -->
+  <div class="page active" id="page-dashboard">
+    <div class="kpi-grid">
+      <div class="kpi-card"><h3>Total Portfolio</h3><div id="v1" class="val">₹0</div></div>
+      <div class="kpi-card"><h3>Total Received</h3><div id="v2" class="val" style="color:var(--green)">₹0</div></div>
+      <div class="kpi-card danger"><h3>Total Balance</h3><div id="v3" class="val" style="color:var(--danger)">₹0</div></div>
+      <div class="kpi-card amber"><h3>Pending Demand</h3><div id="v4" class="val" style="color:var(--amber)">₹0</div></div>
+      <div class="kpi-card blue"><h3>Total Units</h3><div id="v5" class="val" style="color:var(--blue)">0</div></div>
+    </div>
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="kpi-card"><h3>Sold Units</h3><div id="v6" class="val" style="color:var(--green)">0</div></div>
+      <div class="kpi-card purple"><h3>Unsold Units</h3><div id="v7" class="val" style="color:var(--purple)">0</div></div>
+      <div class="kpi-card amber"><h3>New Bookings</h3><div id="v8" class="val" style="color:var(--amber)">0</div></div>
+      <div class="kpi-card blue"><h3>Collection Records</h3><div id="v9" class="val" style="color:var(--blue)">0</div></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════ TABLE PAGES ═══════ -->
+
+  <!-- SALES -->
+  <div class="page" id="page-sales">
+    <div class="tab-kpi-strip cols5" id="kpi-sales">
+      <div class="tab-kpi"><div class="tk-label">Total Portfolio</div><div class="tk-val" id="sk1">₹0</div><div class="tk-sub">All units</div></div>
+      <div class="tab-kpi"><div class="tk-label">Total Received</div><div class="tk-val" id="sk2" style="color:var(--green)">₹0</div><div class="tk-sub">Collected</div></div>
+      <div class="tab-kpi red"><div class="tk-label">Total Balance</div><div class="tk-val" id="sk3" style="color:var(--danger)">₹0</div><div class="tk-sub">Outstanding</div></div>
+      <div class="tab-kpi amber"><div class="tk-label">Avg Paid %</div><div class="tk-val" id="sk4" style="color:var(--amber)">0%</div><div class="tk-sub">Of shown</div></div>
+      <div class="tab-kpi blue"><div class="tk-label">Units</div><div class="tk-val" id="sk5" style="color:var(--blue)">0</div><div class="tk-sub">Shown</div></div>
+    </div>
+    <div class="sel-bar" id="sel-sales">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="ss-cnt">0 units</div></div>
+      <div class="sel-item"><div class="sel-lbl">Total Cost</div><div class="sel-val green" id="ss-cost">₹0</div></div>
+      <div class="sel-item"><div class="sel-lbl">Received</div><div class="sel-val green" id="ss-rec">₹0</div></div>
+      <div class="sel-item"><div class="sel-lbl">Balance</div><div class="sel-val red" id="ss-bal">₹0</div></div>
+      <div class="sel-item"><div class="sel-lbl">Avg Paid</div><div class="sel-val amber" id="ss-pct">0%</div></div>
+      <button class="sel-close" onclick="clearSelection('sales')">✕ Clear</button>
+    </div>
+    <div class="filter-panel">
+      <div class="f-box"><label>Block</label><select id="s-block" onchange="renderTablePage('sales')"><option value="">All Blocks</option></select></div>
+      <div class="f-box"><label>BHK</label><select id="s-bhk" onchange="renderTablePage('sales')"><option value="">All BHK</option></select></div>
+      <div class="f-box"><label>Paid %</label>
+        <select id="s-pct" onchange="renderTablePage('sales')">
+          <option value="">All %</option><option value="0">0%</option>
+          <option value="1-25">1–25%</option><option value="26-50">26–50%</option>
+          <option value="51-75">51–75%</option><option value="76-99">76–99%</option>
+          <option value="100">100%</option>
+        </select>
+      </div>
+      <div class="f-box"><label>Search</label><input id="s-search" type="text" placeholder="Flat / Customer…" oninput="renderTablePage('sales')"></div>
+      <button class="btn-reset" onclick="resetFilter('sales')">✕ Reset</button>
+      <span id="fi-sales" style="font-size:10px;color:#94a3b8;align-self:flex-end;"></span>
+    </div>
+    <div class="data-panel"><div class="tbl-scroll"><table><thead><tr id="th-sales"></tr></thead><tbody id="tb-sales"></tbody></table></div></div>
+  </div>
+
+  <!-- DEMAND -->
+  <div class="page" id="page-demand">
+    <div class="tab-kpi-strip cols4" id="kpi-demand">
+      <div class="tab-kpi"><div class="tk-label">Total Demand</div><div class="tk-val" id="dk1">₹0</div><div class="tk-sub">All slabs</div></div>
+      <div class="tab-kpi"><div class="tk-label">Total Received</div><div class="tk-val" id="dk2" style="color:var(--green)">₹0</div><div class="tk-sub">Collected</div></div>
+      <div class="tab-kpi red"><div class="tk-label">Pending Demand</div><div class="tk-val" id="dk3" style="color:var(--danger)">₹0</div><div class="tk-sub">Outstanding</div></div>
+      <div class="tab-kpi blue"><div class="tk-label">Slabs</div><div class="tk-val" id="dk4" style="color:var(--blue)">0</div><div class="tk-sub">Records</div></div>
+    </div>
+    <div class="sel-bar" id="sel-demand">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sd-cnt">0 rows</div></div>
+      <div class="sel-item"><div class="sel-lbl">Demand Amt</div><div class="sel-val green" id="sd-amt">₹0</div></div>
+      <div class="sel-item"><div class="sel-lbl">Received</div><div class="sel-val green" id="sd-rec">₹0</div></div>
+      <div class="sel-item"><div class="sel-lbl">Pending</div><div class="sel-val red" id="sd-bal">₹0</div></div>
+      <button class="sel-close" onclick="clearSelection('demand')">✕ Clear</button>
+    </div>
+    <div class="filter-panel">
+      <div class="f-box"><label>Search</label><input id="d-search" type="text" placeholder="Flat / Customer / Slab…" oninput="renderTablePage('demand')"></div>
+      <button class="btn-reset" onclick="resetFilter('demand')">✕ Reset</button>
+      <span id="fi-demand" style="font-size:10px;color:#94a3b8;align-self:flex-end;"></span>
+    </div>
+    <div class="data-panel"><div class="tbl-scroll"><table><thead><tr id="th-demand"></tr></thead><tbody id="tb-demand"></tbody></table></div></div>
+  </div>
+
+  <!-- UNSOLD -->
+  <div class="page" id="page-unsold">
+    <div class="tab-kpi-strip cols4" id="kpi-unsold">
+      <div class="tab-kpi purple"><div class="tk-label">Unsold Units</div><div class="tk-val" id="uk1" style="color:var(--purple)">0</div><div class="tk-sub">Available</div></div>
+      <div class="tab-kpi"><div class="tk-label">2BHK</div><div class="tk-val" id="uk2">0</div><div class="tk-sub">Units</div></div>
+      <div class="tab-kpi"><div class="tk-label">3BHK</div><div class="tk-val" id="uk3">0</div><div class="tk-sub">Units</div></div>
+      <div class="tab-kpi blue"><div class="tk-label">Other BHK</div><div class="tk-val" id="uk4" style="color:var(--blue)">0</div><div class="tk-sub">Units</div></div>
+    </div>
+    <div class="sel-bar" id="sel-unsold">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="su-cnt">0 units</div></div>
+      <div class="sel-item"><div class="sel-lbl">Total SBA</div><div class="sel-val green" id="su-sba">0 sq.ft</div></div>
+      <div class="sel-item"><div class="sel-lbl">BHK Mix</div><div class="sel-val amber" id="su-mix">—</div></div>
+      <button class="sel-close" onclick="clearSelection('unsold')">✕ Clear</button>
+    </div>
+    <div class="filter-panel">
+      <div class="f-box"><label>Block</label><select id="u-block" onchange="renderTablePage('unsold')"><option value="">All Blocks</option></select></div>
+      <div class="f-box"><label>BHK</label><select id="u-bhk" onchange="renderTablePage('unsold')"><option value="">All BHK</option></select></div>
+      <div class="f-box"><label>Search</label><input id="u-search" type="text" placeholder="Flat No / Floor…" oninput="renderTablePage('unsold')"></div>
+      <button class="btn-reset" onclick="resetFilter('unsold')">✕ Reset</button>
+      <span id="fi-unsold" style="font-size:10px;color:#94a3b8;align-self:flex-end;"></span>
+    </div>
+    <div class="data-panel"><div class="tbl-scroll"><table><thead><tr id="th-unsold"></tr></thead><tbody id="tb-unsold"></tbody></table></div></div>
+  </div>
+
+  <!-- COLLECTION -->
+  <div class="page" id="page-collection">
+    <div class="tab-kpi-strip cols3" id="kpi-collection">
+      <div class="tab-kpi"><div class="tk-label">Total Collected</div><div class="tk-val" id="ck1" style="color:var(--green)">₹0</div><div class="tk-sub">All receipts</div></div>
+      <div class="tab-kpi blue"><div class="tk-label">Receipts</div><div class="tk-val" id="ck2" style="color:var(--blue)">0</div><div class="tk-sub">Records</div></div>
+      <div class="tab-kpi amber"><div class="tk-label">Avg Per Receipt</div><div class="tk-val" id="ck3" style="color:var(--amber)">₹0</div><div class="tk-sub">Average</div></div>
+    </div>
+    <div class="sel-bar" id="sel-collection">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sc-cnt">0 receipts</div></div>
+      <div class="sel-item"><div class="sel-lbl">Total Amount</div><div class="sel-val green" id="sc-amt">₹0</div></div>
+      <button class="sel-close" onclick="clearSelection('collection')">✕ Clear</button>
+    </div>
+    <div class="filter-panel">
+      <div class="f-box"><label>Search</label><input id="c-search" type="text" placeholder="Flat / Receipt / Bank…" oninput="renderTablePage('collection')"></div>
+      <button class="btn-reset" onclick="resetFilter('collection')">✕ Reset</button>
+      <span id="fi-collection" style="font-size:10px;color:#94a3b8;align-self:flex-end;"></span>
+    </div>
+    <div class="data-panel"><div class="tbl-scroll"><table><thead><tr id="th-collection"></tr></thead><tbody id="tb-collection"></tbody></table></div></div>
+  </div>
+
+  <!-- NEW BOOKINGS -->
+  <div class="page" id="page-newbooking">
+    <div class="tab-kpi-strip cols5" id="kpi-newbooking">
+      <div class="tab-kpi"><div class="tk-label">Bookings</div><div class="tk-val" id="nk1">0</div><div class="tk-sub">Total</div></div>
+      <div class="tab-kpi"><div class="tk-label">Portfolio</div><div class="tk-val" id="nk2">₹0</div><div class="tk-sub">Total cost</div></div>
+      <div class="tab-kpi"><div class="tk-label">Collected</div><div class="tk-val" id="nk3" style="color:var(--green)">₹0</div><div class="tk-sub">Booking amt</div></div>
+      <div class="tab-kpi red"><div class="tk-label">Balance</div><div class="tk-val" id="nk4" style="color:var(--danger)">₹0</div><div class="tk-sub">Pending</div></div>
+      <div class="tab-kpi amber"><div class="tk-label">Avg Paid %</div><div class="tk-val" id="nk5" style="color:var(--amber)">0%</div><div class="tk-sub">Of bookings</div></div>
+    </div>
+    <div class="sel-bar" id="sel-newbooking">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sn-cnt">0 bookings</div></div>
+      <div class="sel-item"><div class="sel-lbl">Total Cost</div><div class="sel-val green" id="sn-cost">₹0</div></div>
+      <div class="sel-item"><div class="sel-lbl">Booking Amt</div><div class="sel-val green" id="sn-rec">₹0</div></div>
+      <div class="sel-item"><div class="sel-lbl">Balance</div><div class="sel-val red" id="sn-bal">₹0</div></div>
+      <button class="sel-close" onclick="clearSelection('newbooking')">✕ Clear</button>
+    </div>
+    <div class="filter-panel">
+      <div class="f-box"><label>Search</label><input id="nb-search" type="text" placeholder="Flat / Customer…" oninput="renderTablePage('newbooking')"></div>
+      <button class="btn-reset" onclick="resetFilter('newbooking')">✕ Reset</button>
+      <span id="fi-newbooking" style="font-size:10px;color:#94a3b8;align-self:flex-end;"></span>
+    </div>
+    <div class="data-panel"><div class="tbl-scroll"><table><thead><tr id="th-newbooking"></tr></thead><tbody id="tb-newbooking"></tbody></table></div></div>
+  </div>
+
+  <!-- ═══════ CHARTS PAGE ═══════ -->
+  <div class="page" id="page-charts">
+    <div class="charts-grid">
+
+      <div class="chart-card">
+        <h4>🏢 Inventory Status (Sold vs Unsold)</h4>
+        <div class="chart-wrap"><canvas id="c-inventory"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <h4>📍 Block-wise Sales</h4>
+        <div class="chart-wrap"><canvas id="c-block"></canvas></div>
+      </div>
+
+      <div class="chart-card full">
+        <h4>💰 Demand Slab Analysis — Avg / Min / Max per Slab</h4>
+        <div class="chart-wrap tall"><canvas id="c-demand-slab"></canvas></div>
+      </div>
+
+      <div class="chart-card full">
+        <h4>📈 Monthly Sales Trend — by Booking Date</h4>
+        <div style="margin-bottom:10px;" id="sales-year-filter" class="chart-year-filter"></div>
+        <div class="chart-wrap tall"><canvas id="c-monthly-sales"></canvas></div>
+      </div>
+
+      <div class="chart-card full">
+        <h4>📈 Top 10 Flats — Portfolio vs Received</h4>
+        <div class="chart-wrap tall"><canvas id="c-top10"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <h4>🔗 Source / Channel Performance</h4>
+        <div class="chart-wrap"><canvas id="c-source"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <h4>📋 Booking → Agreement Days (Turnaround)</h4>
+        <div class="chart-wrap"><canvas id="c-agreement-days"></canvas></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════ PHASE-1 PAGE ═══════ -->
+  <div class="page" id="page-phase1">
+    <!-- Phase-1 Dashboard -->
+    <div class="phase-dash">
+      <div class="phase-dash-title">
+        <span>🏗 Phase-1 Inventory Dashboard</span>
+        <button class="hdr-btn" style="font-size:10px;padding:6px 12px;" onclick="openAddEntry('phase1')">＋ Add Unit</button>
+      </div>
+      <div class="phase-status-grid">
+        <div class="phase-stat avail"><div class="ps-num" id="p1-avail">0</div><div class="ps-lbl">Available</div></div>
+        <div class="phase-stat sold"><div class="ps-num" id="p1-sold">0</div><div class="ps-lbl">Sold</div></div>
+        <div class="phase-stat bhk2"><div class="ps-num" id="p1-bhk2">0</div><div class="ps-lbl">2BHK</div></div>
+        <div class="phase-stat bhk3"><div class="ps-num" id="p1-bhk3">0</div><div class="ps-lbl">3BHK</div></div>
+        <div class="phase-stat bhk35"><div class="ps-num" id="p1-bhk35">0</div><div class="ps-lbl">3.5BHK</div></div>
+        <div class="phase-stat bhk4"><div class="ps-num" id="p1-bhk4">0</div><div class="ps-lbl">4BHK</div></div>
+      </div>
+      <div class="phase-chart-row">
+        <div class="phase-chart-box"><h5>Avail vs Sold</h5><canvas id="p1-chart-status" height="150"></canvas></div>
+        <div class="phase-chart-box"><h5>BHK Type Breakdown</h5><canvas id="p1-chart-bhk" height="150"></canvas></div>
+      </div>
+    </div>
+    <div class="filter-panel">
+      <div class="f-box"><label>Block</label><select id="p1-block" onchange="renderTablePage('phase1')"><option value="">All Blocks</option></select></div>
+      <div class="f-box"><label>BHK Type</label>
+        <div class="bhk-btn-group" id="p1-bhk-btns">
+          <button class="bhk-btn active" data-bhk="" onclick="setBhkFilter('phase1','',this)">All</button>
+          <button class="bhk-btn" data-bhk="2BHK" onclick="setBhkFilter('phase1','2BHK',this)">2BHK</button>
+          <button class="bhk-btn" data-bhk="3BHK" onclick="setBhkFilter('phase1','3BHK',this)">3BHK</button>
+          <button class="bhk-btn" data-bhk="3.5BHK" onclick="setBhkFilter('phase1','3.5BHK',this)">3.5BHK</button>
+          <button class="bhk-btn" data-bhk="4BHK" onclick="setBhkFilter('phase1','4BHK',this)">4BHK</button>
+        </div>
+      </div>
+      <div class="f-box"><label>Search</label><input id="p1-search" type="text" placeholder="Flat / Floor / Facing…" oninput="renderTablePage('phase1')"></div>
+      <button class="btn-reset" onclick="resetFilter('phase1')">✕ Reset</button>
+      <span id="fi-phase1" style="font-size:10px;color:#94a3b8;align-self:flex-end;"></span>
+    </div>
+    <div class="data-panel"><div class="tbl-scroll"><table><thead><tr id="th-phase1"></tr></thead><tbody id="tb-phase1"></tbody></table></div></div>
+  </div>
+
+  <!-- ═══════ PHASE-2 PAGE ═══════ -->
+  <div class="page" id="page-phase2">
+    <!-- Phase-2 Dashboard -->
+    <div class="phase-dash">
+      <div class="phase-dash-title">
+        <span>🏗 Phase-2 Inventory Dashboard</span>
+        <button class="hdr-btn" style="font-size:10px;padding:6px 12px;" onclick="openAddEntry('phase2')">＋ Add Unit</button>
+      </div>
+      <div class="phase-status-grid">
+        <div class="phase-stat avail"><div class="ps-num" id="p2-avail">0</div><div class="ps-lbl">Available</div></div>
+        <div class="phase-stat sold"><div class="ps-num" id="p2-sold">0</div><div class="ps-lbl">Sold</div></div>
+        <div class="phase-stat bhk2"><div class="ps-num" id="p2-bhk2">0</div><div class="ps-lbl">2BHK</div></div>
+        <div class="phase-stat bhk3"><div class="ps-num" id="p2-bhk3">0</div><div class="ps-lbl">3BHK</div></div>
+        <div class="phase-stat bhk35"><div class="ps-num" id="p2-bhk35">0</div><div class="ps-lbl">3.5BHK</div></div>
+        <div class="phase-stat bhk4"><div class="ps-num" id="p2-bhk4">0</div><div class="ps-lbl">4BHK</div></div>
+      </div>
+      <div class="phase-chart-row">
+        <div class="phase-chart-box"><h5>Avail vs Sold</h5><canvas id="p2-chart-status" height="150"></canvas></div>
+        <div class="phase-chart-box"><h5>BHK Type Breakdown</h5><canvas id="p2-chart-bhk" height="150"></canvas></div>
+      </div>
+    </div>
+    <div class="filter-panel">
+      <div class="f-box"><label>Block</label><select id="p2-block" onchange="renderTablePage('phase2')"><option value="">All Blocks</option></select></div>
+      <div class="f-box"><label>BHK Type</label>
+        <div class="bhk-btn-group" id="p2-bhk-btns">
+          <button class="bhk-btn active" data-bhk="" onclick="setBhkFilter('phase2','',this)">All</button>
+          <button class="bhk-btn" data-bhk="2BHK" onclick="setBhkFilter('phase2','2BHK',this)">2BHK</button>
+          <button class="bhk-btn" data-bhk="3BHK" onclick="setBhkFilter('phase2','3BHK',this)">3BHK</button>
+          <button class="bhk-btn" data-bhk="3.5BHK" onclick="setBhkFilter('phase2','3.5BHK',this)">3.5BHK</button>
+          <button class="bhk-btn" data-bhk="4BHK" onclick="setBhkFilter('phase2','4BHK',this)">4BHK</button>
+        </div>
+      </div>
+      <div class="f-box"><label>Search</label><input id="p2-search" type="text" placeholder="Flat / Floor / Facing…" oninput="renderTablePage('phase2')"></div>
+      <button class="btn-reset" onclick="resetFilter('phase2')">✕ Reset</button>
+      <span id="fi-phase2" style="font-size:10px;color:#94a3b8;align-self:flex-end;"></span>
+    </div>
+    <div class="data-panel"><div class="tbl-scroll"><table><thead><tr id="th-phase2"></tr></thead><tbody id="tb-phase2"></tbody></table></div></div>
+  </div>
+
+  <!-- ═══════ UPLOAD PAGE ═══════ -->
+  <div class="page" id="page-upload">
+    <div class="upload-strip">
+      <div class="upload-strip-title">📂 Upload CSV Data Files</div>
+      <div style="font-size:10px;color:#64748b;margin-bottom:14px;">Columns are auto-detected. Duplicate rows are skipped automatically. Clear individual datasets below if you need to re-upload fresh data.</div>
+      <div class="upload-grid">
+        <div class="upload-card">
+          <label class="lbl">📋 Sales CSV</label>
+          <input type="file" accept=".csv" onchange="handleUpload(event,'sales')">
+          <div class="upload-status" id="status-sales"><span class="dot"></span>No file loaded</div>
+          <div class="upload-actions"><button class="btn-clear-type" onclick="clearType('sales')">🗑 Clear Sales Data</button></div>
+        </div>
+        <div class="upload-card">
+          <label class="lbl">📅 Demand CSV</label>
+          <input type="file" accept=".csv" onchange="handleUpload(event,'demand')">
+          <div class="upload-status" id="status-demand"><span class="dot"></span>No file loaded</div>
+          <div class="upload-actions"><button class="btn-clear-type" onclick="clearType('demand')">🗑 Clear Demand Data</button></div>
+        </div>
+        <div class="upload-card">
+          <label class="lbl">🏢 Unsold Inventory CSV</label>
+          <input type="file" accept=".csv" onchange="handleUpload(event,'unsold')">
+          <div class="upload-status" id="status-unsold"><span class="dot"></span>No file loaded</div>
+          <div class="upload-actions"><button class="btn-clear-type" onclick="clearType('unsold')">🗑 Clear Unsold Data</button></div>
+        </div>
+        <div class="upload-card">
+          <label class="lbl">💰 Collection CSV</label>
+          <input type="file" accept=".csv" onchange="handleUpload(event,'collection')">
+          <div class="upload-status" id="status-collection"><span class="dot"></span>No file loaded</div>
+          <div class="upload-actions"><button class="btn-clear-type" onclick="clearType('collection')">🗑 Clear Collection Data</button></div>
+        </div>
+        <div class="upload-card phase-card">
+          <div class="phase-badge">PHASE 1</div>
+          <label class="lbl">🏗 Phase-1 Inventory CSV</label>
+          <input type="file" accept=".csv" onchange="handleUpload(event,'phase1')">
+          <div class="upload-status" id="status-phase1"><span class="dot"></span>No file loaded</div>
+          <div class="upload-actions"><button class="btn-clear-type" onclick="clearType('phase1')">🗑 Clear Phase-1 Data</button></div>
+        </div>
+        <div class="upload-card phase-card">
+          <div class="phase-badge" style="background:var(--blue);color:white;">PHASE 2</div>
+          <label class="lbl">🏗 Phase-2 Inventory CSV</label>
+          <input type="file" accept=".csv" onchange="handleUpload(event,'phase2')">
+          <div class="upload-status" id="status-phase2"><span class="dot"></span>No file loaded</div>
+          <div class="upload-actions"><button class="btn-clear-type" onclick="clearType('phase2')">🗑 Clear Phase-2 Data</button></div>
+        </div>
+      </div>
+    </div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:16px;font-size:11px;color:#166534;">
+      <strong>ℹ️ Data Storage Info:</strong> All uploaded data is saved in your browser's <strong>localStorage</strong>. It persists across sessions on the same device/browser. Use <strong>💾 Save File</strong> in the header to export a standalone HTML file with all data embedded — this file works offline and can be shared.
+    </div>
+  </div>
+
+  <!-- ═══════ CLEAR DATA PAGE ═══════ -->
+  <div class="page" id="page-cleardata">
+    <div class="danger-zone">
+      <h3>⚠️ Clear Data</h3>
+      <p>Select which dataset to clear. This action cannot be undone. Your data is stored in the browser's localStorage and will be removed permanently unless you've saved a backup file.</p>
+      <div class="clear-grid" id="clearGrid"></div>
+    </div>
+    <div style="background:white;border-radius:10px;border:1.5px solid #fecaca;padding:20px;">
+      <div style="font-size:12px;font-weight:800;color:var(--danger);margin-bottom:6px;">☢️ Clear ALL Data</div>
+      <p style="font-size:11px;color:#64748b;margin-bottom:14px;">This will wipe every record across all tabs — Sales, Demand, Unsold, Collection and New Bookings. Make sure you have saved the file first.</p>
+      <button class="hdr-btn danger-btn" style="font-size:11px;padding:10px 18px;" onclick="confirmClearAll()">🗑 Clear Everything</button>
+    </div>
+  </div>
+
+</div><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<!-- Mobile Bottom Nav -->
+<div class="mob-nav" id="mobNav">
+  <div class="mob-nav-btn active" id="mn-dashboard" onclick="showPage('dashboard')"><span class="mn-icon">🏠</span>Home</div>
+  <div class="mob-nav-btn" id="mn-sales" onclick="showPage('sales')"><span class="mn-icon">📋</span>Sales</div>
+  <div class="mob-nav-btn" id="mn-unsold" onclick="showPage('unsold')"><span class="mn-icon">🏢</span>Unsold</div>
+  <div class="mob-nav-btn" id="mn-charts" onclick="showPage('charts')"><span class="mn-icon">📊</span>Charts</div>
+  <div class="mob-nav-btn" id="mn-upload" onclick="showPage('upload')"><span class="mn-icon">📂</span>Upload</div>
+</div>
+
+<!-- NEW BOOKING MODAL -->
+<div class="modal-overlay" id="booking-modal">
+<div class="modal">
+  <div class="modal-hdr">
+    <h2 id="modal-title">＋ NEW BOOKING</h2>
+    <button class="modal-close" onclick="closeBookingModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-grid">
+      <div class="section-divider">📋 Unit & Customer Details</div>
+      <div class="fg"><label>Flat No *</label><input id="bk-flat" placeholder="e.g. A-905" oninput="bkFlatChanged()"></div>
+      <div class="fg"><label>Block</label>
+        <select id="bk-block"><option value="">Auto-detect</option><option value="A">Block A</option><option value="B">Block B</option><option value="C">Block C</option><option value="D">Block D</option><option value="E">Block E</option></select>
+      </div>
+      <div class="fg"><label>Customer Name *</label><input id="bk-customer" placeholder="Full name"></div>
+      <div class="fg"><label>BHK Type</label>
+        <select id="bk-bhk"><option value="2BHK">2BHK</option><option value="3BHK">3BHK</option><option value="3.5BHK">3.5BHK</option><option value="4BHK">4BHK</option></select>
+      </div>
+      <div class="fg"><label>SBA (Sq.Ft)</label><input id="bk-sba" type="number" placeholder="e.g. 1540" oninput="bkCalc()"></div>
+      <div class="fg"><label>Floor</label><input id="bk-floor" type="number" placeholder="e.g. 9"></div>
+      <div class="fg"><label>Facing</label>
+        <select id="bk-facing"><option value="EAST">East</option><option value="WEST">West</option><option value="NORTH">North</option><option value="SOUTH">South</option></select>
+      </div>
+      <div class="fg"><label>Booking Date *</label><input id="bk-date" type="date"></div>
+
+      <div class="section-divider">💰 Cost Details</div>
+      <div class="fg"><label>Total Sale Cost (₹) *</label><input id="bk-total" type="number" placeholder="e.g. 13099650" oninput="bkCalc()"></div>
+      <div class="fg"><label>Amount Received (₹)</label><input id="bk-received" type="number" placeholder="e.g. 654982" oninput="bkCalc()"></div>
+      <div class="fg"><label>Balance (₹)</label><input id="bk-balance" readonly placeholder="Auto-calculated"></div>
+      <div class="fg"><label>Paid %</label><input id="bk-pct" readonly placeholder="Auto-calculated"></div>
+      <div class="fg"><label>Rate / Sq.Ft (₹)</label><input id="bk-rate" type="number" placeholder="e.g. 8500" oninput="bkCalc()"></div>
+      <div class="fg"><label>Car Parking (₹)</label><input id="bk-parking" type="number" placeholder="300000" oninput="bkCalc()"></div>
+      <div class="fg"><label>Club House (₹)</label><input id="bk-club" type="number" placeholder="200000" oninput="bkCalc()"></div>
+      <div class="fg"><label>Infra Charges (₹)</label><input id="bk-infra" readonly placeholder="@₹200/sqft"></div>
+
+      <div class="section-divider">📅 First Demand / Milestone</div>
+      <div class="fg"><label>Milestone / Slab</label><input id="bk-slab" placeholder="e.g. BOOKING ADVANCE"></div>
+      <div class="fg"><label>Demand Amount (₹)</label><input id="bk-demand-amt" type="number" placeholder="e.g. 654982" oninput="bkCalc()"></div>
+      <div class="fg"><label>Demand Balance (₹)</label><input id="bk-demand-bal" readonly placeholder="Auto-calculated"></div>
+      <div class="fg"><label>Source / Channel</label>
+        <select id="bk-source"><option value="FINCITY">Fincity</option><option value="DIRECT">Direct</option><option value="REFERRAL">Referral</option><option value="WALK-IN">Walk-in</option><option value="INVESTOR">Investor</option></select>
+      </div>
+      <div class="fg span2"><label>Remarks</label><textarea id="bk-remarks" rows="2" placeholder="Any additional notes…"></textarea></div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-cancel" onclick="closeBookingModal()">Cancel</button>
+    <button class="btn-save" onclick="saveBooking()">✓ Confirm Booking</button>
+  </div>
+</div>
+</div>
+
+<!-- ADD ENTRY MODAL (Sales + Demand) -->
+<div class="modal-overlay" id="add-entry-modal">
+<div class="add-entry-modal modal">
+  <div class="modal-hdr">
+    <h2 id="ae-title">＋ Add Entry</h2>
+    <button class="modal-close" onclick="closeAddEntry()">✕</button>
+  </div>
+  <div class="modal-body">
+    <!-- TABS inside modal -->
+    <div style="display:flex;gap:6px;margin-bottom:16px;border-bottom:2px solid var(--border);padding-bottom:10px;">
+      <button id="ae-tab-sales" style="padding:7px 16px;background:var(--green);color:white;border:none;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;" onclick="switchAETab('sales')">📋 Sales Entry</button>
+      <button id="ae-tab-demand" style="padding:7px 16px;background:#e2e8f0;color:#475569;border:none;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;" onclick="switchAETab('demand')">📅 Demand Entry</button>
+      <button id="ae-tab-phase" style="padding:7px 16px;background:#e2e8f0;color:#475569;border:none;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;" onclick="switchAETab('phase')">🏗 Inventory Entry</button>
+    </div>
+
+    <!-- SALES FORM -->
+    <div id="ae-sales-form">
+      <div class="form-grid">
+        <div class="section-divider">📋 Unit & Customer</div>
+        <div class="fg"><label>Flat No *</label><input id="ae-s-flat" placeholder="e.g. A-905"></div>
+        <div class="fg"><label>Block</label><select id="ae-s-block"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+        <div class="fg"><label>Customer Name *</label><input id="ae-s-customer" placeholder="Full name"></div>
+        <div class="fg"><label>BHK</label><select id="ae-s-bhk"><option>2BHK</option><option>3BHK</option><option>3.5BHK</option><option>4BHK</option></select></div>
+        <div class="fg"><label>SBA (sq.ft)</label><input id="ae-s-sba" type="number" placeholder="e.g. 1540"></div>
+        <div class="fg"><label>Floor</label><input id="ae-s-floor" type="number" placeholder="e.g. 9"></div>
+        <div class="fg"><label>Facing</label><select id="ae-s-facing"><option>EAST</option><option>WEST</option><option>NORTH</option><option>SOUTH</option></select></div>
+        <div class="fg"><label>Booking Date</label><input id="ae-s-date" type="date"></div>
+        <div class="fg"><label>Agreement Date</label><input id="ae-s-agree-date" type="date"></div>
+        <div class="fg"><label>Source</label><select id="ae-s-source"><option value="FINCITY">Fincity</option><option value="DIRECT">Direct</option><option value="REFERRAL">Referral</option><option value="WALK-IN">Walk-in</option><option value="INVESTOR">Investor</option></select></div>
+        <div class="section-divider">💰 Financials</div>
+        <div class="fg"><label>Total Cost (₹) *</label><input id="ae-s-total" type="number" placeholder="Total sale cost" oninput="aeCalc()"></div>
+        <div class="fg"><label>Rate/Sq.Ft (₹)</label><input id="ae-s-rate" type="number" placeholder="e.g. 8500"></div>
+        <div class="fg"><label>Received (₹)</label><input id="ae-s-received" type="number" placeholder="Amount received" oninput="aeCalc()"></div>
+        <div class="fg"><label>Balance (₹)</label><input id="ae-s-balance" readonly placeholder="Auto"></div>
+        <div class="fg"><label>Paid %</label><input id="ae-s-pct" readonly placeholder="Auto"></div>
+        <div class="fg"><label>Parking (₹)</label><input id="ae-s-parking" type="number" placeholder="300000"></div>
+        <div class="fg span2"><label>Remarks</label><textarea id="ae-s-remarks" rows="2" placeholder="Notes…"></textarea></div>
+      </div>
+    </div>
+
+    <!-- DEMAND FORM -->
+    <div id="ae-demand-form" style="display:none;">
+      <div class="form-grid">
+        <div class="section-divider">📅 Demand Details</div>
+        <div class="fg"><label>Flat No *</label><input id="ae-d-flat" placeholder="e.g. A-905"></div>
+        <div class="fg"><label>Customer Name</label><input id="ae-d-customer" placeholder="Full name"></div>
+        <div class="fg"><label>Slab / Milestone *</label><input id="ae-d-slab" placeholder="e.g. FOUNDATION SLAB"></div>
+        <div class="fg"><label>Due Date</label><input id="ae-d-date" type="date"></div>
+        <div class="fg"><label>Demand Amount (₹) *</label><input id="ae-d-amount" type="number" placeholder="Demand amount" oninput="aeDemandCalc()"></div>
+        <div class="fg"><label>Received (₹)</label><input id="ae-d-received" type="number" placeholder="Amount received" oninput="aeDemandCalc()"></div>
+        <div class="fg"><label>Balance (₹)</label><input id="ae-d-balance" readonly placeholder="Auto"></div>
+        <div class="fg"><label>Receipt No</label><input id="ae-d-receipt" placeholder="e.g. RCP-001"></div>
+        <div class="fg"><label>Bank / Mode</label><input id="ae-d-bank" placeholder="e.g. HDFC NEFT"></div>
+        <div class="fg span2"><label>Remarks</label><textarea id="ae-d-remarks" rows="2" placeholder="Notes…"></textarea></div>
+      </div>
+    </div>
+
+    <!-- PHASE INVENTORY FORM -->
+    <div id="ae-phase-form" style="display:none;">
+      <div class="form-grid">
+        <div class="section-divider">🏗 Inventory Unit</div>
+        <div class="fg"><label>Phase</label><select id="ae-p-phase"><option value="phase1">Phase-1</option><option value="phase2">Phase-2</option></select></div>
+        <div class="fg"><label>Flat No *</label><input id="ae-p-flat" placeholder="e.g. A-905"></div>
+        <div class="fg"><label>Block</label><select id="ae-p-block"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+        <div class="fg"><label>Floor</label><input id="ae-p-floor" type="number" placeholder="e.g. 9"></div>
+        <div class="fg"><label>BHK</label><select id="ae-p-bhk"><option>2BHK</option><option>3BHK</option><option>3.5BHK</option><option>4BHK</option></select></div>
+        <div class="fg"><label>SBA (sq.ft)</label><input id="ae-p-sba" type="number" placeholder="e.g. 1540"></div>
+        <div class="fg"><label>Facing</label><select id="ae-p-facing"><option>EAST</option><option>WEST</option><option>NORTH</option><option>SOUTH</option></select></div>
+        <div class="fg"><label>Type</label><select id="ae-p-type"><option>SIMPLEX</option><option>DUPLEX</option></select></div>
+        <div class="fg"><label>Status</label><select id="ae-p-status"><option value="AVAILABLE">Available</option><option value="SOLD">Sold</option><option value="BLOCKED">Blocked</option></select></div>
+        <div class="fg"><label>Base Price (₹)</label><input id="ae-p-price" type="number" placeholder="e.g. 12500000"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-cancel" onclick="closeAddEntry()">Cancel</button>
+    <button class="btn-save" id="ae-save-btn" onclick="saveAddEntry()">✓ Save Entry</button>
+  </div>
+</div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="edit-overlay" id="edit-modal">
+<div class="edit-box">
+  <h3 id="edit-title">Edit Record</h3>
+  <div id="edit-fields"></div>
+  <!-- FORMULA HELPER PANEL -->
+  <div id="formula-helper" style="display:none;margin:0 22px 12px;">
+    <div class="formula-section">
+      <h4>🧮 Excel-Style Formula Helper</h4>
+      <div class="formula-row">
+        <label>Total Cost (₹)</label>
+        <input id="fh-total" type="number" placeholder="Total sale cost" oninput="formulaCalc()">
+      </div>
+      <div class="formula-row">
+        <label>Received (₹)</label>
+        <input id="fh-received" type="number" placeholder="Amount received" oninput="formulaCalc()">
+      </div>
+      <div class="formula-row">
+        <label>Demand Amt (₹)</label>
+        <input id="fh-amount" type="number" placeholder="Demand amount" oninput="formulaCalc()">
+      </div>
+      <div style="background:#f8fafc;border-radius:6px;padding:10px;margin:8px 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div><div style="font-size:9px;font-weight:700;color:#64748b;margin-bottom:3px;">BALANCE = Total − Received</div><input id="fh-balance" class="calc-result" readonly></div>
+        <div><div style="font-size:9px;font-weight:700;color:#64748b;margin-bottom:3px;">PAID % = Received ÷ Total</div><input id="fh-pct" class="calc-result" readonly style="font-size:13px;text-align:center;font-weight:800;"></div>
+        <div><div style="font-size:9px;font-weight:700;color:#64748b;margin-bottom:3px;">DEMAND BAL = Demand − Received</div><input id="fh-dem-bal" class="calc-result" readonly></div>
+      </div>
+      <button class="btn-apply-formula" onclick="applyFormula()">✓ Apply Values to Fields</button>
+    </div>
+  </div>
+  <div class="edit-actions">
+    <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+    <button style="padding:8px 14px;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;border-radius:6px;cursor:pointer;font-weight:700;font-size:10px;" onclick="openFormulaHelper()">🧮 Formula</button>
+    <button class="btn-save" onclick="saveEditModal()">✓ Save Changes</button>
+  </div>
+</div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirm-modal">
+<div class="confirm-box">
+  <h3 id="confirm-title">Are you sure?</h3>
+  <p id="confirm-msg">This action cannot be undone.</p>
+  <div class="confirm-actions">
+    <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+    <button class="btn-danger" id="confirm-ok-btn">Yes, Delete</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA STORE
+// ═══════════════════════════════════════════
+let db = { sales:[], demand:[], unsold:[], collection:[], newbooking:[], phase1:[], phase2:[] };
+let curPage = 'dashboard';
+let editIdx = null, editMode = null, editingBookingIdx = null;
+let chartInstances = {};
+
+// Restore from localStorage
+try {
+  const saved = localStorage.getItem('gn_v14');
+  if (saved) db = { sales:[], demand:[], unsold:[], collection:[], newbooking:[], phase1:[], phase2:[], ...JSON.parse(saved) };
+} catch(e) {}
+
+// ═══════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════
+const n = v => { if (!v && v!==0) return 0; const val=parseFloat(String(v).replace(/[₹,\s]/g,'').trim()); return isNaN(val)?0:val; };
+const f = v => '₹'+Math.round(v).toLocaleString('en-IN');
+const pct = (rec,tot) => tot>0?((rec/tot)*100).toFixed(1)+'%':'0%';
+const safeId = k => 'ef-'+k.replace(/[^a-zA-Z0-9]/g,'_');
+
+function normFlat(s) {
+  if (!s) return '';
+  s = String(s).trim().toUpperCase().replace(/\s+/g,'');
+  if (/^[A-Z]-\d/.test(s)) return s;
+  const m = s.match(/^([A-Z]+)(\d+)$/);
+  if (m) return m[1]+'-'+m[2];
+  return s;
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+// ═══════════════════════════════════════════
+// PAGE NAVIGATION
+// ═══════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.mob-nav-btn').forEach(n=>n.classList.remove('active'));
+
+  const pg = document.getElementById('page-'+name);
+  if (pg) pg.classList.add('active');
+
+  const ni = document.getElementById('nav-'+name);
+  if (ni) ni.classList.add('active');
+  const mn = document.getElementById('mn-'+name);
+  if (mn) mn.classList.add('active');
+
+  curPage = name;
+
+  if (['sales','demand','unsold','collection','newbooking','phase1','phase2'].includes(name)) {
+    buildDropdowns(name);
+    renderTablePage(name);
+    renderTabKPIs(name);
+    if(name==='phase1'||name==='phase2') renderPhaseDashboard(name);
+  }
+  if (name === 'charts') renderCharts();
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'cleardata') renderClearGrid();
+}
+
+// ═══════════════════════════════════════════
+// CSV UPLOAD
+// ═══════════════════════════════════════════
+const COL_MAPS = {
+  'FLAT N0':'FLAT NO','SR NO':'_SR','SR':'_SR',
+  'SIMPLEX/DUPLEX':'TYPE','SIMPLEX':'TYPE',
+  'TOTAL SALE COST':'TOTAL COST','SALE COST':'TOTAL COST','TOTAL':'TOTAL COST',
+  'CUSTOMER':'CUSTOMER NAME','NAME':'CUSTOMER NAME','BUYER':'CUSTOMER NAME','BUYER NAME':'CUSTOMER NAME',
+  'PAID':'RECEIVED','PAID AMT':'RECEIVED','AMOUNT PAID':'RECEIVED','AMOUNT RECEIVED':'RECEIVED',
+  'DEMAND AMOUNT':'AMOUNT','DEMAND AMT':'AMOUNT','DUE AMOUNT':'AMOUNT','DUE':'AMOUNT',
+  'MILESTONE':'SLAB','STAGE':'SLAB','INSTALMENT':'SLAB','INSTALLMENT':'SLAB',
+  'DUE DATE':'DATE','PAYMENT DATE':'DATE',
+  'RECEIPT':'RECEIPT NO','RECEIPT NUMBER':'RECEIPT NO',
+  'PAYMENT MODE':'MODE','PAY MODE':'MODE',
+  'BOOKING AMT':'BOOKING AMT','RATE PER SQFT':'RATE/SQFT','RATE PSF':'RATE/SQFT'
+};
+
+function isDataRow(row) {
+  const vals = Object.values(row).map(v=>String(v||'').trim());
+  if (vals.every(v=>!v)) return false;
+  const nonEmpty = vals.filter(v=>v);
+  const j = nonEmpty.join(' ').toUpperCase();
+
+  // Skip title, summary, total, block-summary rows
+  if (j.indexOf('BUILDER') !== -1) return false;
+  if (j.indexOf('SUMMARY') !== -1) return false;
+  if (/\bTOTAL\b/.test(j) && nonEmpty.length <= 4) return false;
+  if (/SQ\.?FT/.test(j)) return false;
+  if (/\bSOLD\b/.test(j) && /\bUNSOLD\b/.test(j)) return false;
+  if (/^BLOCKS?\b/.test(j) && nonEmpty.length <= 4) return false;
+  // "A- BLOCK 25 6" or "B-BLOCK 34 6" style summary lines
+  if (/BLOCK/.test(j) && /\d+/.test(j) && nonEmpty.length <= 4) return false;
+
+  // Skip pure duplicate header rows
+  const HW = new Set(['FLAT NO','FLAT N0','BLOCK','FLOOR','FACING','BHK','TYPE','SBA','SR NO','SR',
+    'TOTAL COST','RECEIVED','BALANCE','PER%','CUSTOMER NAME','DATE','AMOUNT','SLAB','RECEIPT NO',
+    'MODE','BANK','BOOKING DATE','SOURCE','TOTAL','REMARKS','RATE','RATE/SQFT','PARKING','CLUB',
+    'INFRA','MILESTONE','PAID','DESCRIPTION','CUSTOMER','DEMAND AMOUNT','TOTAL SALE COST',
+    'SIMPLEX/DUPLEX','AREA','FACING','SR']);
+  if (nonEmpty.length >= 3 && nonEmpty.every(v => HW.has(v.toUpperCase()))) return false;
+
+  return nonEmpty.length >= 2;
+}
+
+function normalizeRow(row, type) {
+  let o={};
+  for (let k in row) {
+    const key = String(k).trim().toUpperCase();
+    const val = String(row[k]||'').trim();
+    if (!key||key==='_SR') continue;
+    const mapped = COL_MAPS[key]||key;
+    o[mapped] = val;
+  }
+  if (o['FLAT NO']) o['FLAT NO']=normFlat(o['FLAT NO']);
+  if (o['FLAT N0']) { o['FLAT NO']=normFlat(o['FLAT N0']); delete o['FLAT N0']; }
+  if (type==='sales') {
+    const cost=n(o['TOTAL COST']||0), rcvd=n(o['RECEIVED']||0);
+    if (cost>0){ o['BALANCE']=String(cost-rcvd); o['PER%']=pct(rcvd,cost); }
+  }
+  if (type==='demand') {
+    const amt=n(o['AMOUNT']||0), rcvd=n(o['RECEIVED']||0);
+    if (amt>0&&!o['BALANCE']) o['BALANCE']=String(amt-rcvd);
+  }
+  return o;
+}
+
+function dedupeData(existing, incoming, type) {
+  const key = (r, i) => {
+    const flat=normFlat(r['FLAT NO']||r['FLAT N0']||'');
+    const cust=(r['CUSTOMER NAME']||'').toUpperCase().replace(/\s+/g,'');
+    const slab=(r['SLAB']||r['MILESTONE']||'').toUpperCase().replace(/\s+/g,'');
+    const amt=(r['AMOUNT']||r['DEMAND AMOUNT']||'');
+    if (type==='demand') {
+      // Use flat+slab+amount as key; if slab empty use flat+amount+index to avoid collapsing
+      return slab ? flat+'|'+slab : flat+'|'+amt+'|'+i;
+    }
+    if (type==='unsold') return flat;
+    if (type==='collection') return flat+'|'+(r['RECEIPT NO']||r['DATE']||'')+'|'+(r['AMOUNT']||'');
+    return flat+'|'+cust;
+  };
+  const existingKeys = new Set(existing.map((r,i)=>key(r,i)));
+  return [...existing, ...incoming.filter((r,i)=>!existingKeys.has(key(r,i)))];
+}
+
+function handleUpload(e, type) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById('status-'+type);
+  if (statusEl) { statusEl.innerHTML='<span class="dot"></span>Reading…'; statusEl.className='upload-status'; }
+
+  Papa.parse(file, {
+    header:false, skipEmptyLines:true,
+    complete: res => {
+      const rawRows = res.data;
+      // Find the real header row: first row where majority of cells are known column names
+      const HW = new Set(['SR NO','FLAT NO','FLAT N0','FLOOR','BLOCK','SBA','BHK','FACING',
+        'SIMPLEX/DUPLEX','TYPE','CUSTOMER NAME','CUSTOMER','TOTAL COST','TOTAL SALE COST',
+        'RECEIVED','PAID','BALANCE','PER%','DATE','AMOUNT','DEMAND AMOUNT','SLAB','MILESTONE',
+        'RECEIPT NO','MODE','BANK','BOOKING DATE','SOURCE','REMARKS','RATE','RATE/SQFT']);
+      let headerIdx = 0;
+      for (let i=0; i<Math.min(rawRows.length,5); i++) {
+        const cells = rawRows[i].map(v=>String(v||'').trim().toUpperCase()).filter(v=>v);
+        const matches = cells.filter(v=>HW.has(v)).length;
+        if (cells.length>0 && matches/cells.length >= 0.4) { headerIdx=i; break; }
+      }
+      const headers = rawRows[headerIdx].map(v=>String(v||'').trim().toUpperCase());
+      const dataRows = rawRows.slice(headerIdx+1);
+      // Convert to objects
+      const objRows = dataRows.map(row => {
+        const obj={};
+        headers.forEach((h,i)=>{ if(h) obj[h]=String(row[i]||'').trim(); });
+        return obj;
+      });
+      const rows = objRows.filter(r=>isDataRow(r)).map(r=>normalizeRow(r,type))
+        // Remove rows that have no FLAT NO and no CUSTOMER NAME (pure numeric totals etc.)
+        .filter(r => {
+          const flat = (r['FLAT NO']||'').trim();
+          const cust = (r['CUSTOMER NAME']||'').trim();
+          if (type==='unsold' || type==='sales' || type==='newbooking') return flat.length > 0;
+          if (type==='demand' || type==='collection') return flat.length > 0 || cust.length > 0;
+          return true;
+        });
+      if (!rows.length) {
+        showToast(`⚠️ No valid rows found in ${file.name}. Check CSV format.`, 'error');
+        if (statusEl) { statusEl.innerHTML='<span class="dot"></span>No valid rows found'; statusEl.className='upload-status error'; }
+        e.target.value=''; return;
+      }
+      const before = db[type].length;
+      db[type] = dedupeData(db[type], rows, type);
+      const added = db[type].length - before;
+      saveDB();
+      if (statusEl) {
+        statusEl.innerHTML=`<span class="dot"></span>✔ ${file.name} — ${db[type].length} records (+${added} new)`;
+        statusEl.className='upload-status loaded';
+      }
+      showToast(`✅ ${type.toUpperCase()}: ${added} rows added (${rows.length-added} duplicates skipped)`, 'success');
+      e.target.value='';
+    },
+    error: ()=>{
+      if (statusEl) { statusEl.innerHTML='<span class="dot"></span>Error reading file'; statusEl.className='upload-status error'; }
+      showToast('Error reading CSV file', 'error'); e.target.value='';
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// TABLE RENDERING
+// ═══════════════════════════════════════════
+const MODE_COLS = {
+  sales:['FLAT NO','BLOCK','BHK','SBA','CUSTOMER NAME','TOTAL COST','RECEIVED','BALANCE','PER%','BOOKING DATE','AGREEMENT DATE','SOURCE'],
+  demand:['FLAT NO','CUSTOMER NAME','SLAB','AMOUNT','RECEIVED','BALANCE','DATE'],
+  unsold:['FLAT NO','BLOCK','FLOOR','BHK','SBA','FACING','TYPE'],
+  collection:['FLAT NO','CUSTOMER NAME','RECEIPT NO','DATE','AMOUNT','MODE','BANK','SLAB'],
+  newbooking:['FLAT NO','CUSTOMER NAME','BLOCK','BHK','SBA','TOTAL COST','BOOKING AMT','BALANCE','PER%','BOOKING DATE','SOURCE','SLAB'],
+  phase1:['FLAT NO','BLOCK','FLOOR','BHK','SBA','FACING','TYPE','STATUS'],
+  phase2:['FLAT NO','BLOCK','FLOOR','BHK','SBA','FACING','TYPE','STATUS']
+};
+
+function buildDropdowns(mode) {
+  const data = db[mode];
+  const prefix = {unsold:'u',sales:'s',phase1:'p1',phase2:'p2'}[mode] || 's';
+  const bSel = document.getElementById(prefix+'-block');
+  const bhkSel = document.getElementById(prefix+'-bhk');
+  if (!bSel || !bhkSel) return;
+  const cb=bSel.value, cbhk=bhkSel.value;
+  bSel.innerHTML='<option value="">All Blocks</option>';
+  bhkSel.innerHTML='<option value="">All BHK</option>';
+  [...new Set(data.map(r=>r['BLOCK']).filter(Boolean))].sort()
+    .forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent='Block '+b;bSel.appendChild(o);});
+  [...new Set(data.map(r=>r['BHK']).filter(Boolean))].sort()
+    .forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;bhkSel.appendChild(o);});
+  bSel.value=cb; bhkSel.value=cbhk;
+}
+
+function getFilter(mode) {
+  const g = id => { const el=document.getElementById(id); return el?el.value:''; };
+  if (mode==='sales')      return { block:g('s-block'), bhk:g('s-bhk'), pct:g('s-pct'), term:g('s-search').toLowerCase() };
+  if (mode==='unsold')     return { block:g('u-block'), bhk:g('u-bhk'), term:g('u-search').toLowerCase() };
+  if (mode==='demand')     return { term:g('d-search').toLowerCase() };
+  if (mode==='collection') return { term:g('c-search').toLowerCase() };
+  if (mode==='newbooking') return { term:g('nb-search').toLowerCase() };
+  if (mode==='phase1')     return { block:g('p1-block'), bhk:getActiveBhk('phase1'), term:g('p1-search').toLowerCase() };
+  if (mode==='phase2')     return { block:g('p2-block'), bhk:getActiveBhk('phase2'), term:g('p2-search').toLowerCase() };
+  return {};
+}
+
+function filterData(mode) {
+  const f = getFilter(mode);
+  return db[mode].filter(r => {
+    if (f.block && r['BLOCK']!==f.block) return false;
+    if (f.bhk && r['BHK']!==f.bhk) return false;
+    if (f.pct) {
+      const p=parseFloat(r['PER%'])||0;
+      if (f.pct==='0'&&p!==0) return false;
+      if (f.pct==='1-25'&&!(p>=1&&p<=25)) return false;
+      if (f.pct==='26-50'&&!(p>=26&&p<=50)) return false;
+      if (f.pct==='51-75'&&!(p>=51&&p<=75)) return false;
+      if (f.pct==='76-99'&&!(p>=76&&p<=99)) return false;
+      if (f.pct==='100'&&p<100) return false;
+    }
+    if (f.term && !JSON.stringify(r).toLowerCase().includes(f.term)) return false;
+    return true;
+  });
+}
+
+function renderTablePage(mode) {
+  const filtered = filterData(mode);
+  const data = db[mode];
+  const thead = document.getElementById('th-'+mode);
+  const tbody = document.getElementById('tb-'+mode);
+  const fi = document.getElementById('fi-'+mode);
+  if (!thead||!tbody) return;
+
+  if (fi) fi.textContent = filtered.length!==data.length ? `Showing ${filtered.length} of ${data.length}` : `${data.length} records`;
+
+  if (!filtered.length) {
+    const preferred = MODE_COLS[mode]||[];
+    thead.innerHTML = '';
+    tbody.innerHTML = `<tr><td colspan="20" class="empty-msg">${data.length===0?'No data · Upload a CSV or add a booking.':'No results match your filter.'}</td></tr>`;
+    return;
+  }
+
+  const preferred = MODE_COLS[mode]||[];
+  const available = Object.keys(filtered[0]);
+  const cols = [...preferred.filter(c=>available.includes(c)), ...available.filter(c=>!preferred.includes(c)&&!c.startsWith('_'))];
+
+  const sel = getSelection(mode);
+  thead.innerHTML = `<th class="chk-col"><input type="checkbox" class="row-check" onchange="toggleAll('${mode}',this.checked)"></th><th>Action</th>`+cols.map(c=>`<th>${c}</th>`).join('');
+
+  tbody.innerHTML = filtered.map((r,i)=>{
+    const realIdx = db[mode].indexOf(r);
+    const pctVal = parseFloat(r['PER%'])||0;
+    const pctPill = pctVal>=100?'pill-green':pctVal>=50?'pill-amber':pctVal>0?'pill-blue':'pill-red';
+    const balNum = n(r['BALANCE']||0);
+    const cells = cols.map(c=>{
+      const v=r[c]||'-';
+      if (c==='PER%'&&r[c]) return `<td><span class="pill ${pctPill}">${r[c]}</span></td>`;
+      if (c==='BALANCE'&&balNum>0) return `<td style="color:var(--danger);font-weight:700">${f(balNum)}</td>`;
+      if (['TOTAL COST','AMOUNT','RECEIVED','BOOKING AMT'].includes(c)&&n(r[c])>0) return `<td style="font-weight:600">${f(n(r[c]))}</td>`;
+      return `<td>${v}</td>`;
+    }).join('');
+    const bookBtn = mode==='unsold'?`<button class="btn-book" onclick="openBookingModal('${r['FLAT NO']}',true)">BOOK</button>`:'';
+    const isChecked = sel.has(realIdx);
+    return `<tr class="${isChecked?'selected-row':''}">
+      <td class="chk-col"><input type="checkbox" class="row-check" ${isChecked?'checked':''} onchange="toggleRow('${mode}',${realIdx})"></td>
+      <td class="action-cell">
+        <button class="btn-edit" onclick="editRow(${realIdx},'${mode}')">EDIT</button>
+        <button class="btn-del" onclick="delRow(${realIdx},'${mode}')">DEL</button>
+        ${bookBtn}</td>${cells}</tr>`;
+  }).join('');
+
+  updateNavCounts();
+}
+
+function resetFilter(mode) {
+  ['s-block','s-bhk','s-pct','s-search','u-block','u-bhk','u-search','d-search','c-search','nb-search']
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  if (mode==='phase1'||mode==='phase2') {
+    const prefix = mode==='phase1'?'p1':'p2';
+    const el = document.getElementById(prefix+'-block'); if(el) el.value='';
+    const srch = document.getElementById(prefix+'-search'); if(srch) srch.value='';
+    setBhkFilter(mode,'',document.querySelector(`#${prefix}-bhk-btns .bhk-btn`));
+    return;
+  }
+  renderTablePage(mode);
+}
+
+function updateNavCounts() {
+  ['sales','demand','unsold','collection','newbooking','phase1','phase2'].forEach(m=>{
+    const el=document.getElementById('nc-'+m);
+    if(el) el.textContent=db[m].length;
+  });
+}
+
+// ═══════════════════════════════════════════
+// EDIT MODAL
+// ═══════════════════════════════════════════
+function editRow(idx, mode) {
+  editIdx=idx; editMode=mode;
+  const r=db[mode][idx];
+  if(!r) return;
+  document.getElementById('edit-title').textContent=`Edit — ${r['FLAT NO']||'#'+(idx+1)} (${mode.toUpperCase()})`;
+  document.getElementById('edit-fields').innerHTML = Object.keys(r).map(k=>`
+    <div class="edit-field">
+      <label>${k}</label>
+      <input id="${safeId(k)}" value="${(r[k]||'').replace(/"/g,'&quot;')}">
+    </div>`).join('');
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function saveEditModal() {
+  const r=db[editMode][editIdx];
+  if(!r) return;
+  Object.keys(r).forEach(k=>{ const el=document.getElementById(safeId(k)); if(el) r[k]=el.value; });
+  // Recalculate
+  const cost=n(r['TOTAL COST']||r['AMOUNT']||0), rcvd=n(r['RECEIVED']||r['PAID']||0);
+  if(cost>0){ r['BALANCE']=String(cost-rcvd); r['PER%']=pct(rcvd,cost); }
+  saveDB();
+  closeEditModal();
+  renderTablePage(editMode);
+  showToast('✅ Record updated successfully');
+}
+
+function closeEditModal() { document.getElementById('edit-modal').classList.remove('open'); editIdx=null; editMode=null; }
+
+// ═══════════════════════════════════════════
+// DELETE ROW
+// ═══════════════════════════════════════════
+function delRow(idx, mode) {
+  showConfirm('Delete Record?','This record will be permanently removed.',()=>{
+    db[mode].splice(idx,1);
+    saveDB();
+    renderTablePage(mode);
+    showToast('🗑 Record deleted');
+  });
+}
+
+// ═══════════════════════════════════════════
+// CONFIRM MODAL
+// ═══════════════════════════════════════════
+let confirmCallback = null;
+function showConfirm(title, msg, cb) {
+  document.getElementById('confirm-title').textContent=title;
+  document.getElementById('confirm-msg').textContent=msg;
+  confirmCallback=cb;
+  document.getElementById('confirm-modal').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm-modal').classList.remove('open'); confirmCallback=null; }
+document.getElementById('confirm-ok-btn').onclick = ()=>{ if(confirmCallback) confirmCallback(); closeConfirm(); };
+
+// ═══════════════════════════════════════════
+// CLEAR DATA
+// ═══════════════════════════════════════════
+function renderClearGrid() {
+  const grid = document.getElementById('clearGrid');
+  const labels = {sales:'📋 Sales',demand:'📅 Demand',unsold:'🏢 Unsold',collection:'💰 Collection',newbooking:'✅ New Bookings',phase1:'🏗 Phase-1 Inv.',phase2:'🏗 Phase-2 Inv.'};
+  grid.innerHTML = Object.keys(db).map(type=>`
+    <button class="clear-btn" onclick="clearType('${type}')">
+      <span>${labels[type]||type}</span>
+      <span class="cnt">${db[type].length}</span>
+    </button>`).join('');
+}
+
+function clearType(type) {
+  showConfirm(`Clear ${type.toUpperCase()} Data?`,`All ${db[type].length} records in ${type} will be deleted. This cannot be undone.`,()=>{
+    db[type]=[];
+    saveDB();
+    const st=document.getElementById('status-'+type);
+    if(st){ st.innerHTML='<span class="dot"></span>Cleared'; st.className='upload-status'; }
+    renderClearGrid();
+    updateNavCounts();
+    showToast(`🗑 ${type.toUpperCase()} data cleared`);
+  });
+}
+
+function confirmClearAll() {
+  showConfirm('Clear ALL Data?','This will permanently delete every record across Sales, Demand, Unsold, Collection and New Bookings.',()=>{
+    db = { sales:[],demand:[],unsold:[],collection:[],newbooking:[],phase1:[],phase2:[] };
+    saveDB();
+    ['sales','demand','unsold','collection'].forEach(t=>{
+      const st=document.getElementById('status-'+t);
+      if(st){ st.innerHTML='<span class="dot"></span>No file loaded'; st.className='upload-status'; }
+    });
+    renderClearGrid();
+    updateNavCounts();
+    renderDashboard();
+    showToast('🗑 All data cleared','error');
+  });
+}
+
+// ═══════════════════════════════════════════
+// BOOKING MODAL
+// ═══════════════════════════════════════════
+function openBookingModal(flatNo, fromUnsold) {
+  editingBookingIdx=null;
+  document.getElementById('modal-title').textContent='＋ NEW BOOKING';
+  ['bk-flat','bk-customer','bk-sba','bk-floor','bk-total','bk-received','bk-balance','bk-pct','bk-rate','bk-parking','bk-club','bk-infra','bk-slab','bk-demand-amt','bk-demand-bal','bk-remarks']
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('bk-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('bk-block').value='';
+  document.getElementById('bk-bhk').value='3BHK';
+  document.getElementById('bk-facing').value='EAST';
+  document.getElementById('bk-source').value='FINCITY';
+  document.getElementById('bk-parking').value='300000';
+  document.getElementById('bk-club').value='200000';
+  if (flatNo) {
+    document.getElementById('bk-flat').value=flatNo;
+    const ur=db.unsold.find(r=>normFlat(r['FLAT NO'])===normFlat(flatNo));
+    if(ur){ ['BLOCK','BHK','SBA','FLOOR','FACING'].forEach(f=>{ if(ur[f]) document.getElementById('bk-'+f.toLowerCase()).value=ur[f]; }); bkCalc(); }
+  }
+  document.getElementById('booking-modal').classList.add('open');
+}
+
+function closeBookingModal() { document.getElementById('booking-modal').classList.remove('open'); editingBookingIdx=null; }
+
+function bkFlatChanged() {
+  const flat=normFlat(document.getElementById('bk-flat').value);
+  const row=db.unsold.find(r=>normFlat(r['FLAT NO'])===flat);
+  if(row){ ['BLOCK','BHK','SBA','FLOOR','FACING'].forEach(f=>{ if(row[f]) document.getElementById('bk-'+f.toLowerCase()).value=row[f]; }); }
+  bkCalc();
+}
+
+function bkCalc() {
+  const sba=parseFloat(document.getElementById('bk-sba').value)||0;
+  const rate=parseFloat(document.getElementById('bk-rate').value)||0;
+  const park=parseFloat(document.getElementById('bk-parking').value)||300000;
+  const club=parseFloat(document.getElementById('bk-club').value)||200000;
+  const infra=sba*200;
+  if(infra>0) document.getElementById('bk-infra').value=infra;
+  if(rate>0&&sba>0){
+    const basic=sba*rate;
+    const sub=basic+park+club+infra;
+    document.getElementById('bk-total').value=Math.round(sub+sub*0.05);
+  }
+  const total=parseFloat(document.getElementById('bk-total').value)||0;
+  const rcvd=parseFloat(document.getElementById('bk-received').value)||0;
+  const bal=total-rcvd;
+  document.getElementById('bk-balance').value=bal>0?bal:'';
+  document.getElementById('bk-pct').value=total>0?((rcvd/total)*100).toFixed(1)+'%':'';
+  const dAmt=parseFloat(document.getElementById('bk-demand-amt').value)||0;
+  document.getElementById('bk-demand-bal').value=dAmt>0?Math.max(0,dAmt-rcvd):'';
+}
+
+function saveBooking() {
+  const flat=normFlat(document.getElementById('bk-flat').value.trim());
+  const customer=document.getElementById('bk-customer').value.trim();
+  const total=parseFloat(document.getElementById('bk-total').value)||0;
+  if(!flat){ showToast('Flat No. is required','error'); return; }
+  if(!customer){ showToast('Customer Name is required','error'); return; }
+  if(!total){ showToast('Total Sale Cost is required','error'); return; }
+
+  const block=document.getElementById('bk-block').value||flat[0];
+  const bhk=document.getElementById('bk-bhk').value;
+  const sba=document.getElementById('bk-sba').value;
+  const floor=document.getElementById('bk-floor').value;
+  const facing=document.getElementById('bk-facing').value;
+  const date=document.getElementById('bk-date').value;
+  const rcvd=parseFloat(document.getElementById('bk-received').value)||0;
+  const bal=total-rcvd;
+  const perPct=pct(rcvd,total);
+  const rate=document.getElementById('bk-rate').value;
+  const slab=document.getElementById('bk-slab').value||'BOOKING ADVANCE';
+  const dAmt=parseFloat(document.getElementById('bk-demand-amt').value)||rcvd;
+  const dBal=Math.max(0,dAmt-rcvd);
+  const source=document.getElementById('bk-source').value;
+  const remarks=document.getElementById('bk-remarks').value;
+
+  const salesEntry={'FLAT NO':flat,'BLOCK':block,'BHK':bhk,'SBA':sba,'FLOOR':floor,'FACING':facing,
+    'CUSTOMER NAME':customer,'TOTAL COST':String(total),'RECEIVED':String(rcvd),
+    'BALANCE':String(bal),'PER%':perPct,'RATE/SQFT':rate,'BOOKING DATE':date,'SOURCE':source,'REMARKS':remarks};
+  const demandEntry={'FLAT NO':flat,'CUSTOMER NAME':customer,'SLAB':slab,
+    'AMOUNT':String(dAmt),'RECEIVED':String(rcvd),'BALANCE':String(dBal),'DATE':date};
+  const bookingEntry={'FLAT NO':flat,'CUSTOMER NAME':customer,'BLOCK':block,'BHK':bhk,'SBA':sba,
+    'FLOOR':floor,'TOTAL COST':String(total),'BOOKING AMT':String(rcvd),'BALANCE':String(bal),
+    'PER%':perPct,'BOOKING DATE':date,'SOURCE':source,'SLAB':slab,'REMARKS':remarks};
+
+  if (editingBookingIdx!==null) {
+    db.newbooking[editingBookingIdx]=bookingEntry;
+    const si=db.sales.findIndex(r=>normFlat(r['FLAT NO'])===flat);
+    if(si>=0) db.sales[si]=salesEntry; else db.sales.push(salesEntry);
+    const di=db.demand.findIndex(r=>normFlat(r['FLAT NO'])===flat&&r['SLAB']===slab);
+    if(di>=0) db.demand[di]=demandEntry; else db.demand.push(demandEntry);
+    showToast('✅ Booking updated');
+  } else {
+    const existsInSales=db.sales.some(r=>normFlat(r['FLAT NO'])===flat);
+    if(existsInSales){ if(!confirm(`⚠️ ${flat} already in Sales. Update it?`)) return; db.sales=db.sales.filter(r=>normFlat(r['FLAT NO'])!==flat); }
+    db.sales.push(salesEntry);
+    db.demand.push(demandEntry);
+    db.newbooking.push(bookingEntry);
+    showToast(`✅ Booking confirmed — ${flat} / ${customer}`);
+  }
+  // Remove from unsold
+  db.unsold=db.unsold.filter(r=>normFlat(r['FLAT NO'])!==flat);
+  closeBookingModal();
+  saveDB();
+  // Navigate to newbooking tab to show the result
+  showPage('newbooking');
+}
+
+
+
+// ═══════════════════════════════════════════
+// PHASE INVENTORY DASHBOARD
+// ═══════════════════════════════════════════
+let phaseBhkFilter = { phase1: '', phase2: '' };
+
+function getActiveBhk(mode) { return phaseBhkFilter[mode] || ''; }
+
+function setBhkFilter(mode, bhk, btn) {
+  phaseBhkFilter[mode] = bhk;
+  const prefix = mode==='phase1'?'p1':'p2';
+  document.querySelectorAll(`#${prefix}-bhk-btns .bhk-btn`).forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderTablePage(mode);
+  renderPhaseDashboard(mode);
+}
+
+function renderPhaseDashboard(mode) {
+  const all = db[mode] || [];
+  const prefix = mode==='phase1'?'p1':'p2';
+  const sold = all.filter(r=>(r['STATUS']||'').toUpperCase()==='SOLD');
+  const avail = all.filter(r=>(r['STATUS']||'AVAILABLE').toUpperCase()!=='SOLD');
+  const cnt = (bhk) => all.filter(r=>(r['BHK']||'').replace(/\s/g,'')==bhk.replace(/\s/g,'')).length;
+
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  set(`${prefix}-avail`, avail.length);
+  set(`${prefix}-sold`,  sold.length);
+  set(`${prefix}-bhk2`,  cnt('2BHK'));
+  set(`${prefix}-bhk3`,  cnt('3BHK'));
+  set(`${prefix}-bhk35`, cnt('3.5BHK'));
+  set(`${prefix}-bhk4`,  cnt('4BHK'));
+
+  // Avail vs Sold donut
+  destroyChart(`${prefix}-chart-status`);
+  const el1=document.getElementById(`${prefix}-chart-status`);
+  if(el1) {
+    chartInstances[`${prefix}-chart-status`]=new Chart(el1.getContext('2d'),{
+      type:'doughnut',
+      data:{labels:['Available','Sold'],datasets:[{data:[avail.length,sold.length],backgroundColor:['#15803d','#ef4444'],borderWidth:2,borderColor:'white'}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10}}}}}
+    });
+  }
+
+  // BHK breakdown bar
+  const bhkTypes=['2BHK','3BHK','3.5BHK','4BHK'];
+  const bhkCounts=bhkTypes.map(b=>cnt(b));
+  destroyChart(`${prefix}-chart-bhk`);
+  const el2=document.getElementById(`${prefix}-chart-bhk`);
+  if(el2) {
+    chartInstances[`${prefix}-chart-bhk`]=new Chart(el2.getContext('2d'),{
+      type:'bar',
+      data:{labels:bhkTypes,datasets:[{label:'Units',data:bhkCounts,backgroundColor:['#3b82f6','#f59e0b','#7c3aed','#ec4899'],borderRadius:5}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+    });
+  }
+}
+
+// ═══════════════════════════════════════════
+// ADD ENTRY MODAL (Sales / Demand / Phase)
+// ═══════════════════════════════════════════
+let addEntryContext = 'sales'; // which tab was active when opened
+
+function openAddEntry(context) {
+  addEntryContext = context || 'sales';
+  const tab = ['phase1','phase2'].includes(context) ? 'phase' : context==='demand' ? 'demand' : 'sales';
+  switchAETab(tab);
+  if(tab==='phase') {
+    const phSel=document.getElementById('ae-p-phase');
+    if(phSel) phSel.value=context;
+  }
+  // Set today's date defaults
+  const today=new Date().toISOString().slice(0,10);
+  ['ae-s-date','ae-d-date','ae-s-agree-date'].forEach(id=>{ const el=document.getElementById(id); if(el&&!el.value) el.value=today; });
+  document.getElementById('add-entry-modal').classList.add('open');
+}
+
+function closeAddEntry() { document.getElementById('add-entry-modal').classList.remove('open'); }
+
+function switchAETab(tab) {
+  ['sales','demand','phase'].forEach(t=>{
+    const btn=document.getElementById('ae-tab-'+t);
+    const form=document.getElementById('ae-'+t+'-form');
+    if(btn) btn.style.background = t===tab?'var(--green)':'#e2e8f0';
+    if(btn) btn.style.color = t===tab?'white':'#475569';
+    if(form) form.style.display = t===tab?'block':'none';
+  });
+  const titleMap={sales:'＋ Add Sales Entry',demand:'＋ Add Demand Entry',phase:'＋ Add Inventory Unit'};
+  document.getElementById('ae-title').textContent=titleMap[tab]||'＋ Add Entry';
+}
+
+function aeCalc() {
+  const total=parseFloat(document.getElementById('ae-s-total').value)||0;
+  const rec=parseFloat(document.getElementById('ae-s-received').value)||0;
+  const bal=total-rec;
+  const pctV=total>0?((rec/total)*100).toFixed(1):'0';
+  document.getElementById('ae-s-balance').value=bal>0?bal:'';
+  document.getElementById('ae-s-pct').value=pctV+'%';
+}
+
+function aeDemandCalc() {
+  const amt=parseFloat(document.getElementById('ae-d-amount').value)||0;
+  const rec=parseFloat(document.getElementById('ae-d-received').value)||0;
+  document.getElementById('ae-d-balance').value=amt>rec?amt-rec:'';
+}
+
+function saveAddEntry() {
+  const activeTab = document.getElementById('ae-demand-form').style.display!=='none'?'demand':
+                    document.getElementById('ae-phase-form').style.display!=='none'?'phase':'sales';
+
+  if (activeTab==='sales') {
+    const flat=normFlat(document.getElementById('ae-s-flat').value.trim());
+    const customer=document.getElementById('ae-s-customer').value.trim();
+    const total=parseFloat(document.getElementById('ae-s-total').value)||0;
+    if(!flat){ showToast('Flat No is required','error'); return; }
+    if(!customer){ showToast('Customer Name is required','error'); return; }
+    if(!total){ showToast('Total Cost is required','error'); return; }
+    const rec=parseFloat(document.getElementById('ae-s-received').value)||0;
+    const bal=total-rec;
+    const entry={
+      'FLAT NO':flat,'BLOCK':document.getElementById('ae-s-block').value,
+      'BHK':document.getElementById('ae-s-bhk').value,
+      'SBA':document.getElementById('ae-s-sba').value,
+      'FLOOR':document.getElementById('ae-s-floor').value,
+      'FACING':document.getElementById('ae-s-facing').value,
+      'CUSTOMER NAME':customer,'TOTAL COST':String(total),
+      'RECEIVED':String(rec),'BALANCE':String(bal>0?bal:0),
+      'PER%':total>0?((rec/total)*100).toFixed(1)+'%':'0%',
+      'RATE/SQFT':document.getElementById('ae-s-rate').value,
+      'BOOKING DATE':document.getElementById('ae-s-date').value,
+      'AGREEMENT DATE':document.getElementById('ae-s-agree-date').value,
+      'SOURCE':document.getElementById('ae-s-source').value,
+      'REMARKS':document.getElementById('ae-s-remarks').value
+    };
+    db.sales.push(entry);
+    saveDB(); closeAddEntry();
+    showToast(`✅ Sales entry added — ${flat} / ${customer}`);
+    showPage('sales');
+  }
+
+  else if (activeTab==='demand') {
+    const flat=normFlat(document.getElementById('ae-d-flat').value.trim());
+    const slab=document.getElementById('ae-d-slab').value.trim();
+    const amt=parseFloat(document.getElementById('ae-d-amount').value)||0;
+    if(!flat){ showToast('Flat No is required','error'); return; }
+    if(!slab){ showToast('Slab / Milestone is required','error'); return; }
+    if(!amt){ showToast('Demand Amount is required','error'); return; }
+    const rec=parseFloat(document.getElementById('ae-d-received').value)||0;
+    const entry={
+      'FLAT NO':flat,'CUSTOMER NAME':document.getElementById('ae-d-customer').value.trim(),
+      'SLAB':slab,'AMOUNT':String(amt),'RECEIVED':String(rec),
+      'BALANCE':String(amt-rec>0?amt-rec:0),
+      'DATE':document.getElementById('ae-d-date').value,
+      'RECEIPT NO':document.getElementById('ae-d-receipt').value,
+      'BANK':document.getElementById('ae-d-bank').value,
+      'REMARKS':document.getElementById('ae-d-remarks').value
+    };
+    db.demand.push(entry);
+    saveDB(); closeAddEntry();
+    showToast(`✅ Demand entry added — ${flat} / ${slab}`);
+    showPage('demand');
+  }
+
+  else { // phase inventory
+    const phase=document.getElementById('ae-p-phase').value||'phase1';
+    const flat=normFlat(document.getElementById('ae-p-flat').value.trim());
+    if(!flat){ showToast('Flat No is required','error'); return; }
+    const entry={
+      'FLAT NO':flat,'BLOCK':document.getElementById('ae-p-block').value,
+      'FLOOR':document.getElementById('ae-p-floor').value,
+      'BHK':document.getElementById('ae-p-bhk').value,
+      'SBA':document.getElementById('ae-p-sba').value,
+      'FACING':document.getElementById('ae-p-facing').value,
+      'TYPE':document.getElementById('ae-p-type').value,
+      'STATUS':document.getElementById('ae-p-status').value,
+      'BASE PRICE':document.getElementById('ae-p-price').value
+    };
+    db[phase].push(entry);
+    saveDB(); closeAddEntry();
+    showToast(`✅ Inventory unit added — ${flat} to ${phase==='phase1'?'Phase-1':'Phase-2'}`);
+    showPage(phase);
+  }
+}
+
+// ═══════════════════════════════════════════
+// TAB KPI STRIPS
+// ═══════════════════════════════════════════
+function renderTabKPIs(mode) {
+  const data = filterData(mode);
+  const set = (id,v) => { const el=document.getElementById(id); if(el) el.textContent=v; };
+
+  if (mode==='sales') {
+    let tv=0,tr=0,tb=0,tp=0,cnt=0;
+    data.forEach(r=>{ tv+=n(r['TOTAL COST']); tr+=n(r['RECEIVED']); tb+=n(r['BALANCE']); tp+=parseFloat(r['PER%'])||0; cnt++; });
+    set('sk1',f(tv)); set('sk2',f(tr)); set('sk3',f(tb));
+    set('sk4', cnt>0?(tp/cnt).toFixed(1)+'%':'0%'); set('sk5',cnt);
+  }
+  if (mode==='demand') {
+    let ta=0,tr=0,tb=0;
+    data.forEach(r=>{ ta+=n(r['AMOUNT']); tr+=n(r['RECEIVED']); tb+=n(r['BALANCE']); });
+    set('dk1',f(ta)); set('dk2',f(tr)); set('dk3',f(tb)); set('dk4',data.length);
+  }
+  if (mode==='unsold') {
+    const bhk2=data.filter(r=>(r['BHK']||'').includes('2')).length;
+    const bhk3=data.filter(r=>(r['BHK']||'').includes('3')).length;
+    const other=data.length-bhk2-bhk3;
+    set('uk1',data.length); set('uk2',bhk2); set('uk3',bhk3); set('uk4',other>0?other:0);
+  }
+  if (mode==='collection') {
+    let ta=0;
+    data.forEach(r=>{ ta+=n(r['AMOUNT']||r['RECEIVED']||0); });
+    set('ck1',f(ta)); set('ck2',data.length); set('ck3', data.length>0?f(ta/data.length):'₹0');
+  }
+  if (mode==='newbooking') {
+    let tv=0,tr=0,tb=0,tp=0;
+    data.forEach(r=>{ tv+=n(r['TOTAL COST']); tr+=n(r['BOOKING AMT']||r['RECEIVED']||0); tb+=n(r['BALANCE']); tp+=parseFloat(r['PER%'])||0; });
+    set('nk1',data.length); set('nk2',f(tv)); set('nk3',f(tr)); set('nk4',f(tb));
+    set('nk5', data.length>0?(tp/data.length).toFixed(1)+'%':'0%');
+  }
+  if (mode==='phase1') renderPhaseDashboard('phase1');
+  if (mode==='phase2') renderPhaseDashboard('phase2');
+}
+
+// ═══════════════════════════════════════════
+// ROW SELECTION — multi-select with checkboxes
+// ═══════════════════════════════════════════
+let selectedRows = {}; // { mode: Set of realIdx }
+
+function getSelection(mode) {
+  if (!selectedRows[mode]) selectedRows[mode] = new Set();
+  return selectedRows[mode];
+}
+
+function toggleRow(mode, idx) {
+  const sel = getSelection(mode);
+  if (sel.has(idx)) sel.delete(idx); else sel.add(idx);
+  updateSelectionBar(mode);
+}
+
+function toggleAll(mode, checked) {
+  const sel = getSelection(mode);
+  sel.clear();
+  if (checked) {
+    filterData(mode).forEach(r => {
+      const i = db[mode].indexOf(r);
+      if (i>=0) sel.add(i);
+    });
+  }
+  // Re-render checkboxes without full table rebuild
+  document.querySelectorAll(`#tb-${mode} .row-check`).forEach(cb => cb.checked = checked);
+  document.querySelectorAll(`#tb-${mode} tr`).forEach(tr => {
+    if (checked) tr.classList.add('selected-row'); else tr.classList.remove('selected-row');
+  });
+  updateSelectionBar(mode);
+}
+
+function clearSelection(mode) {
+  getSelection(mode).clear();
+  document.querySelectorAll(`#tb-${mode} .row-check`).forEach(cb=>cb.checked=false);
+  document.querySelectorAll(`#tb-${mode} tr`).forEach(tr=>tr.classList.remove('selected-row'));
+  const bar=document.getElementById('sel-'+mode);
+  if(bar) bar.classList.remove('visible');
+}
+
+function updateSelectionBar(mode) {
+  const sel = getSelection(mode);
+  const bar = document.getElementById('sel-'+mode);
+  if (!bar) return;
+  if (sel.size===0) { bar.classList.remove('visible'); return; }
+  bar.classList.add('visible');
+
+  const rows = [...sel].map(i=>db[mode][i]).filter(Boolean);
+
+  if (mode==='sales') {
+    let tv=0,tr=0,tb=0,tp=0;
+    rows.forEach(r=>{ tv+=n(r['TOTAL COST']); tr+=n(r['RECEIVED']); tb+=n(r['BALANCE']); tp+=parseFloat(r['PER%'])||0; });
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('ss-cnt',sel.size+' unit'+(sel.size>1?'s':'')); set('ss-cost',f(tv)); set('ss-rec',f(tr)); set('ss-bal',f(tb));
+    set('ss-pct', sel.size>0?(tp/sel.size).toFixed(1)+'%':'0%');
+  }
+  if (mode==='demand') {
+    let ta=0,tr=0,tb=0;
+    rows.forEach(r=>{ ta+=n(r['AMOUNT']); tr+=n(r['RECEIVED']); tb+=n(r['BALANCE']); });
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('sd-cnt',sel.size+' row'+(sel.size>1?'s':'')); set('sd-amt',f(ta)); set('sd-rec',f(tr)); set('sd-bal',f(tb));
+  }
+  if (mode==='unsold') {
+    const totalSBA=rows.reduce((s,r)=>s+n(r['SBA']),0);
+    const mix={};
+    rows.forEach(r=>{ const b=r['BHK']||'?'; mix[b]=(mix[b]||0)+1; });
+    const mixStr=Object.entries(mix).map(([k,v])=>v+'×'+k).join(', ');
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('su-cnt',sel.size+' unit'+(sel.size>1?'s':'')); set('su-sba',totalSBA.toLocaleString()+' sq.ft'); set('su-mix',mixStr||'—');
+  }
+  if (mode==='collection') {
+    const ta=rows.reduce((s,r)=>s+n(r['AMOUNT']||r['RECEIVED']||0),0);
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('sc-cnt',sel.size+' receipt'+(sel.size>1?'s':'')); set('sc-amt',f(ta));
+  }
+  if (mode==='newbooking') {
+    let tv=0,tr=0,tb=0;
+    rows.forEach(r=>{ tv+=n(r['TOTAL COST']); tr+=n(r['BOOKING AMT']||r['RECEIVED']||0); tb+=n(r['BALANCE']); });
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('sn-cnt',sel.size+' booking'+(sel.size>1?'s':'')); set('sn-cost',f(tv)); set('sn-rec',f(tr)); set('sn-bal',f(tb));
+  }
+}
+
+// ═══════════════════════════════════════════
+// FORMULA HELPER (Excel-style) in edit modal
+// ═══════════════════════════════════════════
+function openFormulaHelper() {
+  const r = editMode && editIdx!==null ? db[editMode][editIdx] : {};
+  const totalCost = n(document.getElementById(safeId('TOTAL COST'))?.value || r['TOTAL COST'] || 0);
+  const received  = n(document.getElementById(safeId('RECEIVED'))?.value  || r['RECEIVED']  || 0);
+  const amount    = n(document.getElementById(safeId('AMOUNT'))?.value    || r['AMOUNT']    || 0);
+  document.getElementById('fh-total').value   = totalCost || '';
+  document.getElementById('fh-received').value= received  || '';
+  document.getElementById('fh-amount').value  = amount    || '';
+  formulaCalc();
+  document.getElementById('formula-helper').style.display='block';
+}
+
+function formulaCalc() {
+  const total   = parseFloat(document.getElementById('fh-total').value)   || 0;
+  const received= parseFloat(document.getElementById('fh-received').value) || 0;
+  const amount  = parseFloat(document.getElementById('fh-amount').value)   || 0;
+  const balance = total - received;
+  const pctVal  = total>0 ? ((received/total)*100).toFixed(1) : 0;
+  const demBal  = amount - received;
+  document.getElementById('fh-balance').value  = balance>0  ? balance  : 0;
+  document.getElementById('fh-pct').value      = pctVal+'%';
+  document.getElementById('fh-dem-bal').value  = demBal>0 ? demBal : 0;
+  document.getElementById('fh-pct').style.color = pctVal>=100?'#15803d':pctVal>=50?'#f59e0b':'#ef4444';
+}
+
+function applyFormula() {
+  const balance = document.getElementById('fh-balance').value;
+  const pct     = document.getElementById('fh-pct').value;
+  const demBal  = document.getElementById('fh-dem-bal').value;
+  // Apply to edit fields if they exist
+  const trySet = (key,val) => { const el=document.getElementById(safeId(key)); if(el&&!el.readOnly) el.value=val; };
+  trySet('BALANCE', balance);
+  trySet('PER%', pct);
+  trySet('DEMAND BALANCE', demBal);
+  trySet('BALANCE AMT', demBal);
+  document.getElementById('formula-helper').style.display='none';
+  showToast('✅ Formula values applied to fields');
+}
+
+// ═══════════════════════════════════════════
+// SAVE / DOWNLOAD
+// ═══════════════════════════════════════════
+function saveDB() {
+  localStorage.setItem('gn_v14', JSON.stringify(db));
+  updateNavCounts();
+  // Refresh current table page
+  if (['sales','demand','unsold','collection','newbooking','phase1','phase2'].includes(curPage)) { renderTablePage(curPage); renderTabKPIs(curPage); }
+  if (curPage==='dashboard') renderDashboard();
+}
+
+function downloadApp() {
+  const dbStr=JSON.stringify(db);
+  let html=document.documentElement.outerHTML;
+  html=html.replace(/let db = \{[^;]*\};/, `let db = ${dbStr};`);
+  const blob=new Blob([html],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Greennesto_Prime_CRM_'+new Date().toISOString().slice(0,10)+'.html';
+  a.click();
+  showToast('📥 File downloaded with all data embedded','success');
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+function renderDashboard() {
+  const sales=db.sales, unsold=db.unsold, newbooking=db.newbooking, collection=db.collection;
+  let tVal=0,tRec=0,tBal=0,tPen=0;
+  sales.forEach(r=>{ tVal+=n(r['TOTAL COST']||0); tRec+=n(r['RECEIVED']||0); tBal+=n(r['BALANCE']||0); });
+  db.demand.forEach(r=>{ tPen+=n(r['BALANCE']||0); });
+
+  document.getElementById('v1').textContent=f(tVal);
+  document.getElementById('v2').textContent=f(tRec);
+  document.getElementById('v3').textContent=f(tBal);
+  document.getElementById('v4').textContent=f(tPen);
+  document.getElementById('v5').textContent=sales.length+unsold.length;
+  document.getElementById('v6').textContent=sales.length;
+  document.getElementById('v7').textContent=unsold.length;
+  document.getElementById('v8').textContent=newbooking.length;
+  document.getElementById('v9').textContent=collection.length;
+
+
+}
+
+// ═══════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════
+function destroyChart(id) { if(chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; } }
+
+let chartYearFilter = 'all';
+
+function renderCharts() {
+  const sales=db.sales, unsold=db.unsold, demand=db.demand;
+
+  // ── 1. Inventory donut ──
+  destroyChart('c-inventory');
+  const c1=document.getElementById('c-inventory').getContext('2d');
+  chartInstances['c-inventory']=new Chart(c1,{type:'doughnut',data:{labels:['Sold','Unsold'],datasets:[{data:[sales.length,unsold.length],backgroundColor:['#15803d','#7c3aed'],borderWidth:2,borderColor:'white'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:12}}}}});
+
+  // ── 2. Block-wise ──
+  const blockMap={};
+  sales.forEach(r=>{ const b=r['BLOCK']||'?'; blockMap[b]=(blockMap[b]||0)+1; });
+  destroyChart('c-block');
+  const c4=document.getElementById('c-block').getContext('2d');
+  chartInstances['c-block']=new Chart(c4,{type:'bar',data:{labels:Object.keys(blockMap).sort().map(b=>'Block '+b),datasets:[{label:'Units Sold',data:Object.keys(blockMap).sort().map(k=>blockMap[k]),backgroundColor:'#2563eb',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+
+  // ── 3. Demand Slab Avg/Min/Max ──
+  const slabData={};
+  demand.forEach(r=>{
+    const slab=(r['SLAB']||'Unknown').toUpperCase().trim();
+    const amt=n(r['AMOUNT']||0);
+    if(!slabData[slab]) slabData[slab]=[];
+    if(amt>0) slabData[slab].push(amt);
+  });
+  const slabLabels=Object.keys(slabData).filter(s=>slabData[s].length>0);
+  const slabAvg=slabLabels.map(s=>{ const a=slabData[s]; return Math.round(a.reduce((x,y)=>x+y,0)/a.length); });
+  const slabMin=slabLabels.map(s=>Math.min(...slabData[s]));
+  const slabMax=slabLabels.map(s=>Math.max(...slabData[s]));
+  destroyChart('c-demand-slab');
+  const c_ds=document.getElementById('c-demand-slab').getContext('2d');
+  chartInstances['c-demand-slab']=new Chart(c_ds,{type:'bar',data:{labels:slabLabels,datasets:[
+    {label:'Average',data:slabAvg,backgroundColor:'#3b82f6',borderRadius:4},
+    {label:'Minimum',data:slabMin,backgroundColor:'#22c55e',borderRadius:4},
+    {label:'Maximum',data:slabMax,backgroundColor:'#f59e0b',borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'₹'+Math.round(v/100000)+'L'},beginAtZero:true},x:{ticks:{maxRotation:35,font:{size:9}}}}}});
+
+  // ── 4. Monthly Sales Line Chart (with year filter) ──
+  const yearsSet=new Set();
+  sales.forEach(r=>{ const d=r['BOOKING DATE']||''; const y=d.split('-')[0]||d.split('/')[2]||''; if(y&&y.length===4) yearsSet.add(y); });
+  const years=[...yearsSet].sort();
+  const yf = document.getElementById('sales-year-filter');
+  if(yf) {
+    yf.innerHTML = ['all',...years].map(y=>`<button class="chart-year-btn ${chartYearFilter===y?'active':''}" onclick="setChartYear('${y}')">${y==='all'?'All Years':y}</button>`).join('');
+  }
+  const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthlyMap={};
+  sales.forEach(r=>{
+    const raw=r['BOOKING DATE']||'';
+    let yr,mo;
+    if(raw.includes('-')){ const p=raw.split('-'); yr=p[0]; mo=parseInt(p[1])-1; }
+    else if(raw.includes('/')){ const p=raw.split('/'); mo=parseInt(p[0])-1; yr=p[2]; }
+    else return;
+    if(!yr||yr.length!==4) return;
+    if(chartYearFilter!=='all' && yr!==chartYearFilter) return;
+    const key=yr+'-'+(mo+1).toString().padStart(2,'0');
+    monthlyMap[key]=(monthlyMap[key]||0)+1;
+  });
+  const sortedMonths=Object.keys(monthlyMap).sort();
+  const monthLabels=sortedMonths.map(k=>{ const p=k.split('-'); return monthNames[parseInt(p[1])-1]+' '+p[0]; });
+  destroyChart('c-monthly-sales');
+  const c_ms=document.getElementById('c-monthly-sales').getContext('2d');
+  chartInstances['c-monthly-sales']=new Chart(c_ms,{type:'line',data:{labels:monthLabels,datasets:[{label:'Units Sold',data:sortedMonths.map(k=>monthlyMap[k]),borderColor:'#15803d',backgroundColor:'rgba(21,128,61,.12)',borderWidth:2.5,pointBackgroundColor:'#15803d',pointRadius:5,tension:0.3,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}},x:{ticks:{font:{size:10}}}}}});
+
+  // ── 5. Top 10 portfolio vs received ──
+  const top10=sales.slice(0,10);
+  destroyChart('c-top10');
+  const c5=document.getElementById('c-top10').getContext('2d');
+  chartInstances['c-top10']=new Chart(c5,{type:'bar',data:{labels:top10.map(r=>r['FLAT NO']||''),datasets:[{label:'Total Cost',data:top10.map(r=>n(r['TOTAL COST'])),backgroundColor:'#dbeafe',borderRadius:3},{label:'Received',data:top10.map(r=>n(r['RECEIVED'])),backgroundColor:'#15803d',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'₹'+Math.round(v/100000)+'L'}}}}});
+
+  // ── 6. Source donut ──
+  const srcMap={};
+  sales.forEach(r=>{ const s=r['SOURCE']||'Unknown'; srcMap[s]=(srcMap[s]||0)+1; });
+  destroyChart('c-source');
+  const c6=document.getElementById('c-source').getContext('2d');
+  chartInstances['c-source']=new Chart(c6,{type:'doughnut',data:{labels:Object.keys(srcMap),datasets:[{data:Object.values(srcMap),backgroundColor:['#3b82f6','#22c55e','#f59e0b','#ef4444','#7c3aed','#06b6d4'],borderWidth:2,borderColor:'white'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}});
+
+  // ── 7. Booking → Agreement Days Turnaround ──
+  const buckets={'1-15':0,'16-30':0,'31-45':0,'46-60':0,'61-75':0,'76-90':0,'91+':0};
+  sales.forEach(r=>{
+    const bkDate=r['BOOKING DATE']||r['AGREEMENT DATE']||'';
+    const agDate=r['AGREEMENT DATE']||r['AGMT DATE']||r['SALE AGREEMENT DATE']||'';
+    if(!bkDate||!agDate) return;
+    const parseDate=s=>{ if(!s) return null; if(s.includes('-')){ const p=s.split('-'); return new Date(p[0],p[1]-1,p[2]); } if(s.includes('/')){ const p=s.split('/'); return new Date(p[2],p[0]-1,p[1]); } return null; };
+    const d1=parseDate(bkDate), d2=parseDate(agDate);
+    if(!d1||!d2||isNaN(d1)||isNaN(d2)) return;
+    const days=Math.round(Math.abs(d2-d1)/(1000*60*60*24));
+    if(days<=15) buckets['1-15']++;
+    else if(days<=30) buckets['16-30']++;
+    else if(days<=45) buckets['31-45']++;
+    else if(days<=60) buckets['46-60']++;
+    else if(days<=75) buckets['61-75']++;
+    else if(days<=90) buckets['76-90']++;
+    else buckets['91+']++;
+  });
+  destroyChart('c-agreement-days');
+  const c7=document.getElementById('c-agreement-days').getContext('2d');
+  chartInstances['c-agreement-days']=new Chart(c7,{type:'bar',data:{labels:Object.keys(buckets).map(k=>k+' days'),datasets:[{label:'Bookings',data:Object.values(buckets),backgroundColor:['#22c55e','#84cc16','#f59e0b','#f97316','#ef4444','#dc2626','#7f1d1d'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw+' booking'+(ctx.raw!==1?'s':'')}}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}},x:{ticks:{font:{size:10}}}}}});
+}
+
+function setChartYear(y) {
+  chartYearFilter=y;
+  renderCharts();
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('bk-date').value=new Date().toISOString().slice(0,10);
+  updateNavCounts();
+  renderDashboard();
+
+  // Restore upload statuses from localStorage
+  ['sales','demand','unsold','collection','phase1','phase2'].forEach(type=>{
+    const el=document.getElementById('status-'+type);
+    if(el&&db[type]&&db[type].length>0){
+      el.innerHTML=`<span class="dot"></span>✔ Loaded — ${db[type].length} records`;
+      el.className='upload-status loaded';
+    }
+  });
+});
+
+document.addEventListener('input', e=>{
+  if(['bk-demand-amt','bk-received','bk-total','bk-rate','bk-sba','bk-parking','bk-club'].includes(e.target.id)) bkCalc();
+});
+</script>
+</body>
+</html>
